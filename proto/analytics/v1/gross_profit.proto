@@ -78,7 +78,15 @@ message GetGrossProfitRequest {
   repeated string department_ids = 9;
   // The responsible person (manager) of the document.
   repeated string responsible_ids = 10;
+  // Manufacturers (brands) as linked to the products by the source system; only
+  // the product's direct manufacturer matches (use manufacturer_group_ids for
+  // groups).
   repeated string manufacturer_ids = 11;
+  // Product categories expanded at query time like in GetOrderTurnoverRequest:
+  // a category id matches the products whose category is that category or any
+  // category below it (up to 32 levels, deleted categories are neither members
+  // nor traversed). An unknown or deleted id matches nothing: when this list is
+  // set and none of its values is a live category the result has no rows.
   repeated string product_category_ids = 12;
   // Counterparty groups expanded at query time as in GetSalesTurnoverRequest.
   repeated string counterparty_group_ids = 13;
@@ -92,6 +100,14 @@ message GetGrossProfitRequest {
   repeated string exclude_manufacturer_ids = 18;
   repeated string exclude_product_category_ids = 19;
   repeated string exclude_counterparty_group_ids = 20;
+
+  // Manufacturer groups expanded at query time like in GetOrderTurnoverRequest
+  // (a group id matches the products of its own manufacturer and of every
+  // manufacturer below it; an unknown or deleted group matches nothing).
+  repeated string manufacturer_group_ids = 21;
+  // Products of these manufacturer groups are left out; an unknown or deleted
+  // group excludes nothing.
+  repeated string exclude_manufacturer_group_ids = 22;
 }
 
 // How many lines of a bucket have a cost and why the others have none.

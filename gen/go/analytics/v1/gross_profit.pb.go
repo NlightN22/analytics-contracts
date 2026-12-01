@@ -161,8 +161,16 @@ type GetGrossProfitRequest struct {
 	OrganizationIds []string `protobuf:"bytes,8,rep,name=organization_ids,json=organizationIds,proto3" json:"organization_ids,omitempty"`
 	DepartmentIds   []string `protobuf:"bytes,9,rep,name=department_ids,json=departmentIds,proto3" json:"department_ids,omitempty"`
 	// The responsible person (manager) of the document.
-	ResponsibleIds     []string `protobuf:"bytes,10,rep,name=responsible_ids,json=responsibleIds,proto3" json:"responsible_ids,omitempty"`
-	ManufacturerIds    []string `protobuf:"bytes,11,rep,name=manufacturer_ids,json=manufacturerIds,proto3" json:"manufacturer_ids,omitempty"`
+	ResponsibleIds []string `protobuf:"bytes,10,rep,name=responsible_ids,json=responsibleIds,proto3" json:"responsible_ids,omitempty"`
+	// Manufacturers (brands) as linked to the products by the source system; only
+	// the product's direct manufacturer matches (use manufacturer_group_ids for
+	// groups).
+	ManufacturerIds []string `protobuf:"bytes,11,rep,name=manufacturer_ids,json=manufacturerIds,proto3" json:"manufacturer_ids,omitempty"`
+	// Product categories expanded at query time like in GetOrderTurnoverRequest:
+	// a category id matches the products whose category is that category or any
+	// category below it (up to 32 levels, deleted categories are neither members
+	// nor traversed). An unknown or deleted id matches nothing: when this list is
+	// set and none of its values is a live category the result has no rows.
 	ProductCategoryIds []string `protobuf:"bytes,12,rep,name=product_category_ids,json=productCategoryIds,proto3" json:"product_category_ids,omitempty"`
 	// Counterparty groups expanded at query time as in GetSalesTurnoverRequest.
 	CounterpartyGroupIds []string `protobuf:"bytes,13,rep,name=counterparty_group_ids,json=counterpartyGroupIds,proto3" json:"counterparty_group_ids,omitempty"`
@@ -175,6 +183,13 @@ type GetGrossProfitRequest struct {
 	ExcludeManufacturerIds      []string `protobuf:"bytes,18,rep,name=exclude_manufacturer_ids,json=excludeManufacturerIds,proto3" json:"exclude_manufacturer_ids,omitempty"`
 	ExcludeProductCategoryIds   []string `protobuf:"bytes,19,rep,name=exclude_product_category_ids,json=excludeProductCategoryIds,proto3" json:"exclude_product_category_ids,omitempty"`
 	ExcludeCounterpartyGroupIds []string `protobuf:"bytes,20,rep,name=exclude_counterparty_group_ids,json=excludeCounterpartyGroupIds,proto3" json:"exclude_counterparty_group_ids,omitempty"`
+	// Manufacturer groups expanded at query time like in GetOrderTurnoverRequest
+	// (a group id matches the products of its own manufacturer and of every
+	// manufacturer below it; an unknown or deleted group matches nothing).
+	ManufacturerGroupIds []string `protobuf:"bytes,21,rep,name=manufacturer_group_ids,json=manufacturerGroupIds,proto3" json:"manufacturer_group_ids,omitempty"`
+	// Products of these manufacturer groups are left out; an unknown or deleted
+	// group excludes nothing.
+	ExcludeManufacturerGroupIds []string `protobuf:"bytes,22,rep,name=exclude_manufacturer_group_ids,json=excludeManufacturerGroupIds,proto3" json:"exclude_manufacturer_group_ids,omitempty"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -345,6 +360,20 @@ func (x *GetGrossProfitRequest) GetExcludeProductCategoryIds() []string {
 func (x *GetGrossProfitRequest) GetExcludeCounterpartyGroupIds() []string {
 	if x != nil {
 		return x.ExcludeCounterpartyGroupIds
+	}
+	return nil
+}
+
+func (x *GetGrossProfitRequest) GetManufacturerGroupIds() []string {
+	if x != nil {
+		return x.ManufacturerGroupIds
+	}
+	return nil
+}
+
+func (x *GetGrossProfitRequest) GetExcludeManufacturerGroupIds() []string {
+	if x != nil {
+		return x.ExcludeManufacturerGroupIds
 	}
 	return nil
 }
@@ -648,7 +677,7 @@ var File_analytics_v1_gross_profit_proto protoreflect.FileDescriptor
 
 const file_analytics_v1_gross_profit_proto_rawDesc = "" +
 	"\n" +
-	"\x1fanalytics/v1/gross_profit.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa0\b\n" +
+	"\x1fanalytics/v1/gross_profit.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9b\t\n" +
 	"\x15GetGrossProfitRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12;\n" +
@@ -670,7 +699,9 @@ const file_analytics_v1_gross_profit_proto_rawDesc = "" +
 	"\x17exclude_responsible_ids\x18\x11 \x03(\tR\x15excludeResponsibleIds\x128\n" +
 	"\x18exclude_manufacturer_ids\x18\x12 \x03(\tR\x16excludeManufacturerIds\x12?\n" +
 	"\x1cexclude_product_category_ids\x18\x13 \x03(\tR\x19excludeProductCategoryIds\x12C\n" +
-	"\x1eexclude_counterparty_group_ids\x18\x14 \x03(\tR\x1bexcludeCounterpartyGroupIds\"\xe1\x02\n" +
+	"\x1eexclude_counterparty_group_ids\x18\x14 \x03(\tR\x1bexcludeCounterpartyGroupIds\x124\n" +
+	"\x16manufacturer_group_ids\x18\x15 \x03(\tR\x14manufacturerGroupIds\x12C\n" +
+	"\x1eexclude_manufacturer_group_ids\x18\x16 \x03(\tR\x1bexcludeManufacturerGroupIds\"\xe1\x02\n" +
 	"\x13GrossProfitCoverage\x12\x1f\n" +
 	"\vlines_total\x18\x01 \x01(\x03R\n" +
 	"linesTotal\x12&\n" +

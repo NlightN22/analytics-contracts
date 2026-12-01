@@ -23,7 +23,16 @@ service GrossProfitService {
   // cost are never counted as zero cost: they are listed in lines_total and
   // missing from lines_with_cost, and gross_profit covers only lines with a cost.
   // Only posted documents that are not marked for deletion and not deleted are
-  // counted.
+  // counted. Sales corrections (documents correcting a realization), which
+  // GetSalesTurnover includes in net_sales, are NOT part of revenue_net here, so
+  // the revenue of the two RPCs differs by them.
+  //
+  // Currency: revenue_net is in the currency of the document and is not
+  // converted; the cost is in the management accounting currency (RUB). Every
+  // document of the source is in that currency today. A row of any other currency
+  // would mix currencies in a profit, so in such a row cost, covered_revenue_net
+  // and gross_profit are empty strings (never a mixed figure); revenue_net and the
+  // coverage stay filled.
   //
   // Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
   // (an organization outside the caller's scope), UNIMPLEMENTED (basis ORDERS),
@@ -59,8 +68,9 @@ enum GrossProfitDimension {
 
 message GetGrossProfitRequest {
   // Documents are selected by document date: from is inclusive, to is exclusive.
-  // Both are required, must lie between 2022-01-01 and 2100-01-01, and the
-  // period may not exceed 5 years.
+  // Both are required, must lie between 2000-01-01 and 2100-01-01, and the
+  // period may not exceed 5 years. Lines dated before 2022-01-01 have no cost
+  // (coverage lines_before_opening or no cost).
   google.protobuf.Timestamp from = 1;
   google.protobuf.Timestamp to = 2;
   // Required: UNSPECIFIED is rejected, use NONE for a single total.
@@ -92,7 +102,11 @@ message GetGrossProfitRequest {
   repeated string counterparty_group_ids = 13;
 
   // Exclude lists, at most 1000 values each; a line whose value is listed is
-  // left out.
+  // left out. exclude_product_category_ids and exclude_counterparty_group_ids
+  // expand the hierarchy exactly like their include lists (parent links, up to 32
+  // levels, deleted entries neither members nor traversed); an unknown or deleted
+  // id excludes nothing, and a product without a known category or a
+  // counterparty without a known group is never excluded by them.
   repeated string exclude_counterparty_ids = 14;
   repeated string exclude_organization_ids = 15;
   repeated string exclude_department_ids = 16;
@@ -139,18 +153,22 @@ message GrossProfitRow {
   google.protobuf.Timestamp period_start = 1;
   // Empty when the dimension is NONE or the value is unknown.
   string dimension_id = 2;
-  // Currency of the document as provided by the source (an id or a code).
-  // Amounts of different currencies are never added; each currency is its own
-  // row. The cost is in the management accounting currency (RUB).
+  // Currency of the document (the code when the currency catalog knows it, else
+  // the id as provided by the source). Amounts of different currencies are never
+  // added; each currency is its own row. See the currency note on the RPC for
+  // rows other than the management currency.
   string currency = 3;
   // Decimal strings, exactly two fraction digits, dot separator, no exponent.
   // Revenue without VAT of all lines of the bucket, covered or not.
   string revenue_net = 4;
-  // Revenue without VAT of the lines that have a cost.
+  // Revenue without VAT of the lines that have a cost. Empty in a row whose
+  // currency is not the management currency.
   string covered_revenue_net = 5;
-  // Sum of the costs of the lines that have a cost.
+  // Sum of the costs of the lines that have a cost. Empty in a row whose
+  // currency is not the management currency.
   string cost = 6;
-  // covered_revenue_net - cost; says nothing about the uncovered lines.
+  // covered_revenue_net - cost; says nothing about the uncovered lines. Empty in
+  // a row whose currency is not the management currency.
   string gross_profit = 7;
   GrossProfitCoverage coverage = 8;
   // True when any line of the bucket relies on the opening point estimate.

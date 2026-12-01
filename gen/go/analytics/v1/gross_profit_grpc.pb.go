@@ -41,7 +41,16 @@ type GrossProfitServiceClient interface {
 	// cost are never counted as zero cost: they are listed in lines_total and
 	// missing from lines_with_cost, and gross_profit covers only lines with a cost.
 	// Only posted documents that are not marked for deletion and not deleted are
-	// counted.
+	// counted. Sales corrections (documents correcting a realization), which
+	// GetSalesTurnover includes in net_sales, are NOT part of revenue_net here, so
+	// the revenue of the two RPCs differs by them.
+	//
+	// Currency: revenue_net is in the currency of the document and is not
+	// converted; the cost is in the management accounting currency (RUB). Every
+	// document of the source is in that currency today. A row of any other currency
+	// would mix currencies in a profit, so in such a row cost, covered_revenue_net
+	// and gross_profit are empty strings (never a mixed figure); revenue_net and the
+	// coverage stay filled.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
 	// (an organization outside the caller's scope), UNIMPLEMENTED (basis ORDERS),
@@ -89,7 +98,16 @@ type GrossProfitServiceServer interface {
 	// cost are never counted as zero cost: they are listed in lines_total and
 	// missing from lines_with_cost, and gross_profit covers only lines with a cost.
 	// Only posted documents that are not marked for deletion and not deleted are
-	// counted.
+	// counted. Sales corrections (documents correcting a realization), which
+	// GetSalesTurnover includes in net_sales, are NOT part of revenue_net here, so
+	// the revenue of the two RPCs differs by them.
+	//
+	// Currency: revenue_net is in the currency of the document and is not
+	// converted; the cost is in the management accounting currency (RUB). Every
+	// document of the source is in that currency today. A row of any other currency
+	// would mix currencies in a profit, so in such a row cost, covered_revenue_net
+	// and gross_profit are empty strings (never a mixed figure); revenue_net and the
+	// coverage stay filled.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
 	// (an organization outside the caller's scope), UNIMPLEMENTED (basis ORDERS),

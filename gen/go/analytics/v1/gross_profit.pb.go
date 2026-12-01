@@ -144,8 +144,9 @@ func (GrossProfitDimension) EnumDescriptor() ([]byte, []int) {
 type GetGrossProfitRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Documents are selected by document date: from is inclusive, to is exclusive.
-	// Both are required, must lie between 2022-01-01 and 2100-01-01, and the
-	// period may not exceed 5 years.
+	// Both are required, must lie between 2000-01-01 and 2100-01-01, and the
+	// period may not exceed 5 years. Lines dated before 2022-01-01 have no cost
+	// (coverage lines_before_opening or no cost).
 	From *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
 	To   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
 	// Required: UNSPECIFIED is rejected, use NONE for a single total.
@@ -175,7 +176,11 @@ type GetGrossProfitRequest struct {
 	// Counterparty groups expanded at query time as in GetSalesTurnoverRequest.
 	CounterpartyGroupIds []string `protobuf:"bytes,13,rep,name=counterparty_group_ids,json=counterpartyGroupIds,proto3" json:"counterparty_group_ids,omitempty"`
 	// Exclude lists, at most 1000 values each; a line whose value is listed is
-	// left out.
+	// left out. exclude_product_category_ids and exclude_counterparty_group_ids
+	// expand the hierarchy exactly like their include lists (parent links, up to 32
+	// levels, deleted entries neither members nor traversed); an unknown or deleted
+	// id excludes nothing, and a product without a known category or a
+	// counterparty without a known group is never excluded by them.
 	ExcludeCounterpartyIds      []string `protobuf:"bytes,14,rep,name=exclude_counterparty_ids,json=excludeCounterpartyIds,proto3" json:"exclude_counterparty_ids,omitempty"`
 	ExcludeOrganizationIds      []string `protobuf:"bytes,15,rep,name=exclude_organization_ids,json=excludeOrganizationIds,proto3" json:"exclude_organization_ids,omitempty"`
 	ExcludeDepartmentIds        []string `protobuf:"bytes,16,rep,name=exclude_department_ids,json=excludeDepartmentIds,proto3" json:"exclude_department_ids,omitempty"`
@@ -497,18 +502,22 @@ type GrossProfitRow struct {
 	PeriodStart *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=period_start,json=periodStart,proto3" json:"period_start,omitempty"`
 	// Empty when the dimension is NONE or the value is unknown.
 	DimensionId string `protobuf:"bytes,2,opt,name=dimension_id,json=dimensionId,proto3" json:"dimension_id,omitempty"`
-	// Currency of the document as provided by the source (an id or a code).
-	// Amounts of different currencies are never added; each currency is its own
-	// row. The cost is in the management accounting currency (RUB).
+	// Currency of the document (the code when the currency catalog knows it, else
+	// the id as provided by the source). Amounts of different currencies are never
+	// added; each currency is its own row. See the currency note on the RPC for
+	// rows other than the management currency.
 	Currency string `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`
 	// Decimal strings, exactly two fraction digits, dot separator, no exponent.
 	// Revenue without VAT of all lines of the bucket, covered or not.
 	RevenueNet string `protobuf:"bytes,4,opt,name=revenue_net,json=revenueNet,proto3" json:"revenue_net,omitempty"`
-	// Revenue without VAT of the lines that have a cost.
+	// Revenue without VAT of the lines that have a cost. Empty in a row whose
+	// currency is not the management currency.
 	CoveredRevenueNet string `protobuf:"bytes,5,opt,name=covered_revenue_net,json=coveredRevenueNet,proto3" json:"covered_revenue_net,omitempty"`
-	// Sum of the costs of the lines that have a cost.
+	// Sum of the costs of the lines that have a cost. Empty in a row whose
+	// currency is not the management currency.
 	Cost string `protobuf:"bytes,6,opt,name=cost,proto3" json:"cost,omitempty"`
-	// covered_revenue_net - cost; says nothing about the uncovered lines.
+	// covered_revenue_net - cost; says nothing about the uncovered lines. Empty in
+	// a row whose currency is not the management currency.
 	GrossProfit string               `protobuf:"bytes,7,opt,name=gross_profit,json=grossProfit,proto3" json:"gross_profit,omitempty"`
 	Coverage    *GrossProfitCoverage `protobuf:"bytes,8,opt,name=coverage,proto3" json:"coverage,omitempty"`
 	// True when any line of the bucket relies on the opening point estimate.

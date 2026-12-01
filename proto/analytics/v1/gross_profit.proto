@@ -1,0 +1,151 @@
+syntax = "proto3";
+
+package analytics.v1;
+
+import "analytics/v1/order_metrics.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/NlightN22/analytics-contracts/gen/go/analytics/v1;analyticsv1";
+
+service GrossProfitService {
+  // Gross profit of sold goods: revenue without VAT minus the cost of the sold
+  // lines. The cost of a line is the moving average purchase cost without VAT of
+  // the product in its stock unit on the sale date, calculated by Analytics from
+  // the primary documents since 2022-01-01 with an opening point on 2022-01-01
+  // from the platform. The cost is not frozen at the sale date: a late or
+  // backdated document (receipt, additional cost, return) recalculates the lines
+  // after it, and every change is kept in a revision history inside Analytics;
+  // last_revised_at tells when a figure last changed.
+  //
+  // Only the sales basis is available: realization lines (goods and services
+  // sales, services are not part of the cost) net of customer returns, cut by the
+  // document date; returns carry negative revenue and cost. Lines without a
+  // cost are never counted as zero cost: they are listed in lines_total and
+  // missing from lines_with_cost, and gross_profit covers only lines with a cost.
+  // Only posted documents that are not marked for deletion and not deleted are
+  // counted.
+  //
+  // Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
+  // (an organization outside the caller's scope), UNIMPLEMENTED (basis ORDERS),
+  // RESOURCE_EXHAUSTED (more than 5000 result rows or a query too heavy: narrow
+  // the period or the filters; also a counterparty group, manufacturer or
+  // product category list that expands to more than 20000 members),
+  // DEADLINE_EXCEEDED, CANCELLED, INTERNAL.
+  rpc GetGrossProfit(GetGrossProfitRequest) returns (GetGrossProfitResponse);
+}
+
+enum GrossProfitBasis {
+  GROSS_PROFIT_BASIS_UNSPECIFIED = 0;
+  // Realization documents net of customer returns.
+  GROSS_PROFIT_BASIS_SALES = 1;
+  // Reserved for the cost of order lines; answered with UNIMPLEMENTED for now.
+  GROSS_PROFIT_BASIS_ORDERS = 2;
+}
+
+enum GrossProfitDimension {
+  GROSS_PROFIT_DIMENSION_UNSPECIFIED = 0;
+  GROSS_PROFIT_DIMENSION_NONE = 1;
+  // The counterparty (customer) of the document.
+  GROSS_PROFIT_DIMENSION_COUNTERPARTY = 2;
+  GROSS_PROFIT_DIMENSION_ORGANIZATION = 3;
+  GROSS_PROFIT_DIMENSION_DEPARTMENT = 4;
+  // The responsible person (manager) named in the document.
+  GROSS_PROFIT_DIMENSION_MANAGER = 5;
+  // The product category (product group) of the sold product.
+  GROSS_PROFIT_DIMENSION_PRODUCT_CATEGORY = 6;
+  // The manufacturer (brand) of the sold product.
+  GROSS_PROFIT_DIMENSION_MANUFACTURER = 7;
+}
+
+message GetGrossProfitRequest {
+  // Documents are selected by document date: from is inclusive, to is exclusive.
+  // Both are required, must lie between 2022-01-01 and 2100-01-01, and the
+  // period may not exceed 5 years.
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+  // Required: UNSPECIFIED is rejected, use NONE for a single total.
+  Granularity granularity = 3;
+  // Required: UNSPECIFIED is rejected, use NONE for no grouping.
+  GrossProfitDimension dimension = 4;
+  // IANA time zone name used to cut day and month buckets. Empty means UTC.
+  string time_zone = 5;
+  // Required: UNSPECIFIED is rejected.
+  GrossProfitBasis basis = 6;
+
+  // Include filters, combined by AND, at most 1000 values each.
+  repeated string counterparty_ids = 7;
+  repeated string organization_ids = 8;
+  repeated string department_ids = 9;
+  // The responsible person (manager) of the document.
+  repeated string responsible_ids = 10;
+  repeated string manufacturer_ids = 11;
+  repeated string product_category_ids = 12;
+  // Counterparty groups expanded at query time as in GetSalesTurnoverRequest.
+  repeated string counterparty_group_ids = 13;
+
+  // Exclude lists, at most 1000 values each; a line whose value is listed is
+  // left out.
+  repeated string exclude_counterparty_ids = 14;
+  repeated string exclude_organization_ids = 15;
+  repeated string exclude_department_ids = 16;
+  repeated string exclude_responsible_ids = 17;
+  repeated string exclude_manufacturer_ids = 18;
+  repeated string exclude_product_category_ids = 19;
+  repeated string exclude_counterparty_group_ids = 20;
+}
+
+// How many lines of a bucket have a cost and why the others have none.
+message GrossProfitCoverage {
+  // Every sale and return line of the bucket (services excluded).
+  int64 lines_total = 1;
+  // Lines with a cost (the ones summed in cost and covered_revenue_net).
+  int64 lines_with_cost = 2;
+  // Lines whose cost relies on the opening point of 2022-01-01 (an estimate;
+  // accuracy of a few percent). Part of lines_with_cost.
+  int64 lines_estimated = 3;
+  // Lines sold below zero stock: the average was applied to a quantity that was
+  // not in stock. Part of lines_with_cost.
+  int64 lines_negative_stock = 4;
+  // Lines whose product has a storage unit marked for deletion in the source;
+  // its ratio was used. Part of lines_with_cost.
+  int64 lines_unit_deleted = 5;
+  // Lines without a cost, by reason. They are part of lines_total only.
+  // The product has no usable storage unit or ratio.
+  int64 lines_no_unit = 6;
+  // No stock or opening point before the sale: no average exists.
+  int64 lines_no_cost = 7;
+  // The sale is dated before the opening point of its product.
+  int64 lines_before_opening = 8;
+}
+
+message GrossProfitRow {
+  // Start of the bucket (UTC); unset when the granularity is NONE.
+  google.protobuf.Timestamp period_start = 1;
+  // Empty when the dimension is NONE or the value is unknown.
+  string dimension_id = 2;
+  // Currency of the document as provided by the source (an id or a code).
+  // Amounts of different currencies are never added; each currency is its own
+  // row. The cost is in the management accounting currency (RUB).
+  string currency = 3;
+  // Decimal strings, exactly two fraction digits, dot separator, no exponent.
+  // Revenue without VAT of all lines of the bucket, covered or not.
+  string revenue_net = 4;
+  // Revenue without VAT of the lines that have a cost.
+  string covered_revenue_net = 5;
+  // Sum of the costs of the lines that have a cost.
+  string cost = 6;
+  // covered_revenue_net - cost; says nothing about the uncovered lines.
+  string gross_profit = 7;
+  GrossProfitCoverage coverage = 8;
+  // True when any line of the bucket relies on the opening point estimate.
+  bool estimate = 9;
+  // Latest calculation time among the lines of the bucket.
+  google.protobuf.Timestamp computed_at = 10;
+  // Latest time the cost of a line of the bucket changed (a late or backdated
+  // document); unset when no line has been revised since its first calculation.
+  google.protobuf.Timestamp last_revised_at = 11;
+}
+
+message GetGrossProfitResponse {
+  repeated GrossProfitRow rows = 1;
+}

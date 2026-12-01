@@ -46,11 +46,14 @@ type GrossProfitServiceClient interface {
 	// the revenue of the two RPCs differs by them.
 	//
 	// Currency: revenue_net is in the currency of the document and is not
-	// converted; the cost is in the management accounting currency (RUB). Every
-	// document of the source is in that currency today. A row of any other currency
-	// would mix currencies in a profit, so in such a row cost, covered_revenue_net
-	// and gross_profit are empty strings (never a mixed figure); revenue_net and the
-	// coverage stay filled.
+	// converted; the cost is in the management accounting currency, the rouble.
+	// Every document of the source is in that currency today. A row is in the
+	// management currency when its currency field is the rouble's catalog code
+	// "643" (or "RUB"). Any other value, including an empty currency (the source
+	// gave none) and a currency id the catalog cannot resolve, is another
+	// currency: such a row would mix currencies in a profit, so cost,
+	// covered_revenue_net and gross_profit are empty strings in it (never a mixed
+	// figure); revenue_net and the coverage stay filled.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
 	// (an organization outside the caller's scope), UNIMPLEMENTED (basis ORDERS),
@@ -103,11 +106,14 @@ type GrossProfitServiceServer interface {
 	// the revenue of the two RPCs differs by them.
 	//
 	// Currency: revenue_net is in the currency of the document and is not
-	// converted; the cost is in the management accounting currency (RUB). Every
-	// document of the source is in that currency today. A row of any other currency
-	// would mix currencies in a profit, so in such a row cost, covered_revenue_net
-	// and gross_profit are empty strings (never a mixed figure); revenue_net and the
-	// coverage stay filled.
+	// converted; the cost is in the management accounting currency, the rouble.
+	// Every document of the source is in that currency today. A row is in the
+	// management currency when its currency field is the rouble's catalog code
+	// "643" (or "RUB"). Any other value, including an empty currency (the source
+	// gave none) and a currency id the catalog cannot resolve, is another
+	// currency: such a row would mix currencies in a profit, so cost,
+	// covered_revenue_net and gross_profit are empty strings in it (never a mixed
+	// figure); revenue_net and the coverage stay filled.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
 	// (an organization outside the caller's scope), UNIMPLEMENTED (basis ORDERS),

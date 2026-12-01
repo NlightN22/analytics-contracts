@@ -502,12 +502,16 @@ type GrossProfitRow struct {
 	PeriodStart *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=period_start,json=periodStart,proto3" json:"period_start,omitempty"`
 	// Empty when the dimension is NONE or the value is unknown.
 	DimensionId string `protobuf:"bytes,2,opt,name=dimension_id,json=dimensionId,proto3" json:"dimension_id,omitempty"`
-	// Currency of the document (the code when the currency catalog knows it, else
-	// the id as provided by the source). Amounts of different currencies are never
-	// added; each currency is its own row. See the currency note on the RPC for
-	// rows other than the management currency.
+	// Currency of the document: the catalog code when the currency catalog knows
+	// the currency (the rouble is "643"), else the id or code as provided by the
+	// source, empty when the source gave none. Amounts of different currencies are
+	// never added; each currency is its own row. See the currency note on the RPC
+	// for rows other than the management currency.
 	Currency string `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`
-	// Decimal strings, exactly two fraction digits, dot separator, no exponent.
+	// Money fields are decimal strings with exactly two fraction digits, a dot
+	// separator and no exponent; where a field says it is empty, it is an empty
+	// string instead (cost, covered_revenue_net, gross_profit of a row not in the
+	// management currency).
 	// Revenue without VAT of all lines of the bucket, covered or not.
 	RevenueNet string `protobuf:"bytes,4,opt,name=revenue_net,json=revenueNet,proto3" json:"revenue_net,omitempty"`
 	// Revenue without VAT of the lines that have a cost. Empty in a row whose

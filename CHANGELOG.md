@@ -1,0 +1,68 @@
+# Changelog
+
+Versions are the git tags of this repository (`go list -m -versions github.com/NlightN22/analytics-contracts`). Withdrawn versions are in the `retract` block of `go.mod` (`go list -m -retracted -versions ...`). The rule is additive-only: `make breaking` runs `buf breaking` against the latest tag. A running Analytics service reports the contract version it was built with in the response header `x-analytics-contract-version` of every gRPC call (also of a rejected one).
+
+Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use).
+
+## v0.11.0 (2026-12-01) additive
+GrossProfitService.GetGrossProfit; comment: management currency is the rouble code 643 or RUB, an empty or unresolved currency is another currency.
+
+## v0.10.1 (2026-11-28) docs
+Regenerated code for the v0.10.0 comment.
+
+## v0.10.0 (2026-11-28) additive
+ListOrderTurnoverFilterValues lists the shipment schemes and order statuses present, with order counts.
+
+## v0.9.1 (2026-11-26) docs
+Scheme and status filters are incomplete until orders are re-sent.
+
+## v0.9.0 (2026-11-26) additive
+Order shipment scheme and status filters with excludes.
+
+## v0.8.1 (2026-11-26) docs
+A group list expanding to more than 20000 members is RESOURCE_EXHAUSTED.
+
+## v0.8.0 (2026-11-26) additive
+Product category and customer/counterparty group filters with excludes.
+
+## v0.7.1 (2026-11-26) docs
+Order turnover does not count unposted orders.
+
+## v0.7.0 (2026-11-26) docs
+Exclude by manufacturer keeps products without a known manufacturer.
+
+## v0.6.3 (2026-11-26) docs
+Settlement balance comments (currency in combinations, snapshot rows for any period, row limit).
+
+## v0.6.2, v0.6.1 (2026-11-26) additive
+entries_without_date and per-currency combinations in the settlement balance response.
+
+## v0.6.0 (2026-11-26) additive
+SettlementBalanceService (opening, debit, credit, closing per organization, counterparty, contract).
+
+## v0.5.1 (2026-11-25) docs
+unresolved_currencies means not confirmed by the catalog.
+
+## v0.5.0 (2026-11-25) additive
+SalesMetricsService: net_sales is field 8 with 7 reserved, documents without amount, unresolved currencies. Use this version instead of the retracted v0.4.x.
+
+## v0.4.1, v0.4.0 (2026-11-25) retracted
+SalesMetricsService.GetSalesTurnover first versions. v0.4.0 changed field numbers in v0.5.0; v0.4.1 reused the number of a removed field. Use v0.5.0 or later.
+
+## v0.3.2, v0.3.1 (2026-11-24) docs
+Line amount basis, main_manager_only scope, manufacturer matching, deleted products are not matched by manufacturer.
+
+## v0.3.0 (2026-11-24) additive
+Counterparty manager dimension and filters, product and manufacturer filters.
+
+## v0.2.1 (2026-11-21) docs
+Regenerated code for the 5000-row limit comment.
+
+## v0.2.0 (2026-11-21) additive
+Time zone for buckets, turnover with and without VAT.
+
+## v0.1.2 (2026-11-21) docs
+All error codes of GetOrderTurnover listed.
+
+## v0.1.1 (2026-11-21)
+First usable version; v0.1.0 is retracted.

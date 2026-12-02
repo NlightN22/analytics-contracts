@@ -2,7 +2,7 @@
 
 Versions are the git tags of this repository (`go list -m -versions github.com/NlightN22/analytics-contracts`). Withdrawn versions are in the `retract` block of `go.mod` (`go list -m -retracted -versions ...`). The rule is additive-only: `make breaking` runs `buf breaking` against the latest tag. A running Analytics service reports the contract version it was built with in the response header `x-analytics-contract-version` of every gRPC call (also of a rejected one).
 
-Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use).
+Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
 ## v0.11.0 (2026-12-01) additive
 GrossProfitService.GetGrossProfit; comment: management currency is the rouble code 643 or RUB, an empty or unresolved currency is another currency.
@@ -28,8 +28,8 @@ Product category and customer/counterparty group filters with excludes.
 ## v0.7.1 (2026-11-26) docs
 Order turnover does not count unposted orders.
 
-## v0.7.0 (2026-11-26) docs
-Exclude by manufacturer keeps products without a known manufacturer.
+## v0.7.0 (2026-11-26) additive
+Exclude lists: GetOrderTurnoverRequest exclude_customer_ids .. exclude_manufacturer_ids (14-20) and manufacturer_group_ids, exclude_manufacturer_group_ids (21, 22); GetSalesTurnoverRequest exclude_counterparty_ids, exclude_organization_ids, exclude_contract_ids, exclude_counterparty_manager_ids (11-14). Comment: exclude by manufacturer keeps products without a known manufacturer.
 
 ## v0.6.3 (2026-11-26) docs
 Settlement balance comments (currency in combinations, snapshot rows for any period, row limit).

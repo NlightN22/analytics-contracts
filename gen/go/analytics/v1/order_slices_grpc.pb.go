@@ -38,6 +38,11 @@ type OrderSliceMetricsServiceClient interface {
 	// OrderTurnoverRow); the order header turnover is not part of the answer. A
 	// slice without a product condition counts all lines of its customers.
 	//
+	// Every slice costs a query (identical customer, period and condition share
+	// one): about 0.1-0.3 s at production volume and two queries run at a time
+	// for the whole service, so a call with more than about 80 slices can end with
+	// DEADLINE_EXCEEDED (25 s); split it into several calls.
+	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT, PERMISSION_DENIED (an organization
 	// outside the caller's scope), RESOURCE_EXHAUSTED (too many slices or ids, more
 	// than 5000 result rows or a query too heavy), ABORTED (the orders changed while
@@ -79,6 +84,11 @@ type OrderSliceMetricsServiceServer interface {
 	// the source gives them (the basis follows the order, see product_amount of
 	// OrderTurnoverRow); the order header turnover is not part of the answer. A
 	// slice without a product condition counts all lines of its customers.
+	//
+	// Every slice costs a query (identical customer, period and condition share
+	// one): about 0.1-0.3 s at production volume and two queries run at a time
+	// for the whole service, so a call with more than about 80 slices can end with
+	// DEADLINE_EXCEEDED (25 s); split it into several calls.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT, PERMISSION_DENIED (an organization
 	// outside the caller's scope), RESOURCE_EXHAUSTED (too many slices or ids, more

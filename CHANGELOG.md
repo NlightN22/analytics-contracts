@@ -4,6 +4,9 @@ Versions are the git tags of this repository (`go list -m -versions github.com/N
 
 Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
+## v0.12.1 (2026-12-03) docs
+GetOrderTurnoverBySlices: cost per slice and the advice to split calls with more than about 80 slices.
+
 ## v0.12.0 (2026-12-03) additive
 OrderSliceMetricsService.GetOrderTurnoverBySlices: order turnover by line split into slices (customers x product condition or its complement x validity).
 

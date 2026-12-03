@@ -32,8 +32,17 @@ type ProductCondition struct {
 	ManufacturerIds      []string               `protobuf:"bytes,2,rep,name=manufacturer_ids,json=manufacturerIds,proto3" json:"manufacturer_ids,omitempty"`
 	ManufacturerGroupIds []string               `protobuf:"bytes,3,rep,name=manufacturer_group_ids,json=manufacturerGroupIds,proto3" json:"manufacturer_group_ids,omitempty"`
 	ProductCategoryIds   []string               `protobuf:"bytes,4,rep,name=product_category_ids,json=productCategoryIds,proto3" json:"product_category_ids,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// Product property conditions: entries with the same property_id are ORed
+	// (whatever their kinds), entries of different properties are ANDed, and the
+	// result is ANDed with the other lists. At most 50 entries (INVALID_ARGUMENT
+	// above); the value ids count toward the 10000 ids of the slice. A product
+	// matches an entry when one of its values of that property satisfies it (see
+	// PropertyFilter). Unknown property or value ids match nothing. Properties of a
+	// product are loaded from the platform stream; until the history is loaded the
+	// result misses products whose set has not arrived.
+	PropertyFilters []*PropertyFilter `protobuf:"bytes,5,rep,name=property_filters,json=propertyFilters,proto3" json:"property_filters,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ProductCondition) Reset() {
@@ -94,6 +103,110 @@ func (x *ProductCondition) GetProductCategoryIds() []string {
 	return nil
 }
 
+func (x *ProductCondition) GetPropertyFilters() []*PropertyFilter {
+	if x != nil {
+		return x.PropertyFilters
+	}
+	return nil
+}
+
+// One condition on one property of a product, the key is the 1C property id.
+// Exactly one condition kind per entry, otherwise INVALID_ARGUMENT:
+//   - value_ids: reference values, a match on any of them (OR);
+//   - contains: a text value contains the string, case-insensitive (Unicode
+//     letters), 1 to 200 characters (runes);
+//   - min and/or max: a number value inside the inclusive range, at least one bound,
+//     finite, min <= max;
+//   - bool_value: a boolean value equals it (set explicitly, false included).
+//
+// A kind matches only values of its own kind. Text values are stored up to 1000
+// characters and longer ones are cut. New condition kinds are added later as new
+// fields of this message.
+type PropertyFilter struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the property (1C property id); required.
+	PropertyId    string   `protobuf:"bytes,1,opt,name=property_id,json=propertyId,proto3" json:"property_id,omitempty"`
+	ValueIds      []string `protobuf:"bytes,2,rep,name=value_ids,json=valueIds,proto3" json:"value_ids,omitempty"`
+	Contains      string   `protobuf:"bytes,3,opt,name=contains,proto3" json:"contains,omitempty"`
+	Min           *float64 `protobuf:"fixed64,4,opt,name=min,proto3,oneof" json:"min,omitempty"`
+	Max           *float64 `protobuf:"fixed64,5,opt,name=max,proto3,oneof" json:"max,omitempty"`
+	BoolValue     *bool    `protobuf:"varint,6,opt,name=bool_value,json=boolValue,proto3,oneof" json:"bool_value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PropertyFilter) Reset() {
+	*x = PropertyFilter{}
+	mi := &file_analytics_v1_order_slices_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PropertyFilter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PropertyFilter) ProtoMessage() {}
+
+func (x *PropertyFilter) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_v1_order_slices_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PropertyFilter.ProtoReflect.Descriptor instead.
+func (*PropertyFilter) Descriptor() ([]byte, []int) {
+	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *PropertyFilter) GetPropertyId() string {
+	if x != nil {
+		return x.PropertyId
+	}
+	return ""
+}
+
+func (x *PropertyFilter) GetValueIds() []string {
+	if x != nil {
+		return x.ValueIds
+	}
+	return nil
+}
+
+func (x *PropertyFilter) GetContains() string {
+	if x != nil {
+		return x.Contains
+	}
+	return ""
+}
+
+func (x *PropertyFilter) GetMin() float64 {
+	if x != nil && x.Min != nil {
+		return *x.Min
+	}
+	return 0
+}
+
+func (x *PropertyFilter) GetMax() float64 {
+	if x != nil && x.Max != nil {
+		return *x.Max
+	}
+	return 0
+}
+
+func (x *PropertyFilter) GetBoolValue() bool {
+	if x != nil && x.BoolValue != nil {
+		return *x.BoolValue
+	}
+	return false
+}
+
 type TurnoverSlice struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Echoed in every result row; required, unique in the request, at most 128
@@ -123,7 +236,7 @@ type TurnoverSlice struct {
 
 func (x *TurnoverSlice) Reset() {
 	*x = TurnoverSlice{}
-	mi := &file_analytics_v1_order_slices_proto_msgTypes[1]
+	mi := &file_analytics_v1_order_slices_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -135,7 +248,7 @@ func (x *TurnoverSlice) String() string {
 func (*TurnoverSlice) ProtoMessage() {}
 
 func (x *TurnoverSlice) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_order_slices_proto_msgTypes[1]
+	mi := &file_analytics_v1_order_slices_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -148,7 +261,7 @@ func (x *TurnoverSlice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TurnoverSlice.ProtoReflect.Descriptor instead.
 func (*TurnoverSlice) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{1}
+	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *TurnoverSlice) GetSliceId() string {
@@ -221,7 +334,7 @@ type GetOrderTurnoverBySlicesRequest struct {
 
 func (x *GetOrderTurnoverBySlicesRequest) Reset() {
 	*x = GetOrderTurnoverBySlicesRequest{}
-	mi := &file_analytics_v1_order_slices_proto_msgTypes[2]
+	mi := &file_analytics_v1_order_slices_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -233,7 +346,7 @@ func (x *GetOrderTurnoverBySlicesRequest) String() string {
 func (*GetOrderTurnoverBySlicesRequest) ProtoMessage() {}
 
 func (x *GetOrderTurnoverBySlicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_order_slices_proto_msgTypes[2]
+	mi := &file_analytics_v1_order_slices_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -246,7 +359,7 @@ func (x *GetOrderTurnoverBySlicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOrderTurnoverBySlicesRequest.ProtoReflect.Descriptor instead.
 func (*GetOrderTurnoverBySlicesRequest) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{2}
+	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetOrderTurnoverBySlicesRequest) GetFrom() *timestamppb.Timestamp {
@@ -313,7 +426,7 @@ type SliceTurnoverRow struct {
 
 func (x *SliceTurnoverRow) Reset() {
 	*x = SliceTurnoverRow{}
-	mi := &file_analytics_v1_order_slices_proto_msgTypes[3]
+	mi := &file_analytics_v1_order_slices_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -325,7 +438,7 @@ func (x *SliceTurnoverRow) String() string {
 func (*SliceTurnoverRow) ProtoMessage() {}
 
 func (x *SliceTurnoverRow) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_order_slices_proto_msgTypes[3]
+	mi := &file_analytics_v1_order_slices_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -338,7 +451,7 @@ func (x *SliceTurnoverRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SliceTurnoverRow.ProtoReflect.Descriptor instead.
 func (*SliceTurnoverRow) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{3}
+	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *SliceTurnoverRow) GetSliceId() string {
@@ -401,7 +514,7 @@ type GetOrderTurnoverBySlicesResponse struct {
 
 func (x *GetOrderTurnoverBySlicesResponse) Reset() {
 	*x = GetOrderTurnoverBySlicesResponse{}
-	mi := &file_analytics_v1_order_slices_proto_msgTypes[4]
+	mi := &file_analytics_v1_order_slices_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -413,7 +526,7 @@ func (x *GetOrderTurnoverBySlicesResponse) String() string {
 func (*GetOrderTurnoverBySlicesResponse) ProtoMessage() {}
 
 func (x *GetOrderTurnoverBySlicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_order_slices_proto_msgTypes[4]
+	mi := &file_analytics_v1_order_slices_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -426,7 +539,7 @@ func (x *GetOrderTurnoverBySlicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOrderTurnoverBySlicesResponse.ProtoReflect.Descriptor instead.
 func (*GetOrderTurnoverBySlicesResponse) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{4}
+	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetOrderTurnoverBySlicesResponse) GetRows() []*SliceTurnoverRow {
@@ -440,13 +553,26 @@ var File_analytics_v1_order_slices_proto protoreflect.FileDescriptor
 
 const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"\n" +
-	"\x1fanalytics/v1/order_slices.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc6\x01\n" +
+	"\x1fanalytics/v1/order_slices.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8f\x02\n" +
 	"\x10ProductCondition\x12\x1f\n" +
 	"\vproduct_ids\x18\x01 \x03(\tR\n" +
 	"productIds\x12)\n" +
 	"\x10manufacturer_ids\x18\x02 \x03(\tR\x0fmanufacturerIds\x124\n" +
 	"\x16manufacturer_group_ids\x18\x03 \x03(\tR\x14manufacturerGroupIds\x120\n" +
-	"\x14product_category_ids\x18\x04 \x03(\tR\x12productCategoryIds\"\xd6\x02\n" +
+	"\x14product_category_ids\x18\x04 \x03(\tR\x12productCategoryIds\x12G\n" +
+	"\x10property_filters\x18\x05 \x03(\v2\x1c.analytics.v1.PropertyFilterR\x0fpropertyFilters\"\xdb\x01\n" +
+	"\x0ePropertyFilter\x12\x1f\n" +
+	"\vproperty_id\x18\x01 \x01(\tR\n" +
+	"propertyId\x12\x1b\n" +
+	"\tvalue_ids\x18\x02 \x03(\tR\bvalueIds\x12\x1a\n" +
+	"\bcontains\x18\x03 \x01(\tR\bcontains\x12\x15\n" +
+	"\x03min\x18\x04 \x01(\x01H\x00R\x03min\x88\x01\x01\x12\x15\n" +
+	"\x03max\x18\x05 \x01(\x01H\x01R\x03max\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"bool_value\x18\x06 \x01(\bH\x02R\tboolValue\x88\x01\x01B\x06\n" +
+	"\x04_minB\x06\n" +
+	"\x04_maxB\r\n" +
+	"\v_bool_value\"\xd6\x02\n" +
 	"\rTurnoverSlice\x12\x19\n" +
 	"\bslice_id\x18\x01 \x01(\tR\asliceId\x12!\n" +
 	"\fcustomer_ids\x18\x02 \x03(\tR\vcustomerIds\x12,\n" +
@@ -490,33 +616,35 @@ func file_analytics_v1_order_slices_proto_rawDescGZIP() []byte {
 	return file_analytics_v1_order_slices_proto_rawDescData
 }
 
-var file_analytics_v1_order_slices_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_analytics_v1_order_slices_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_analytics_v1_order_slices_proto_goTypes = []any{
 	(*ProductCondition)(nil),                 // 0: analytics.v1.ProductCondition
-	(*TurnoverSlice)(nil),                    // 1: analytics.v1.TurnoverSlice
-	(*GetOrderTurnoverBySlicesRequest)(nil),  // 2: analytics.v1.GetOrderTurnoverBySlicesRequest
-	(*SliceTurnoverRow)(nil),                 // 3: analytics.v1.SliceTurnoverRow
-	(*GetOrderTurnoverBySlicesResponse)(nil), // 4: analytics.v1.GetOrderTurnoverBySlicesResponse
-	(*timestamppb.Timestamp)(nil),            // 5: google.protobuf.Timestamp
-	(Granularity)(0),                         // 6: analytics.v1.Granularity
+	(*PropertyFilter)(nil),                   // 1: analytics.v1.PropertyFilter
+	(*TurnoverSlice)(nil),                    // 2: analytics.v1.TurnoverSlice
+	(*GetOrderTurnoverBySlicesRequest)(nil),  // 3: analytics.v1.GetOrderTurnoverBySlicesRequest
+	(*SliceTurnoverRow)(nil),                 // 4: analytics.v1.SliceTurnoverRow
+	(*GetOrderTurnoverBySlicesResponse)(nil), // 5: analytics.v1.GetOrderTurnoverBySlicesResponse
+	(*timestamppb.Timestamp)(nil),            // 6: google.protobuf.Timestamp
+	(Granularity)(0),                         // 7: analytics.v1.Granularity
 }
 var file_analytics_v1_order_slices_proto_depIdxs = []int32{
-	0,  // 0: analytics.v1.TurnoverSlice.condition:type_name -> analytics.v1.ProductCondition
-	5,  // 1: analytics.v1.TurnoverSlice.valid_from:type_name -> google.protobuf.Timestamp
-	5,  // 2: analytics.v1.TurnoverSlice.valid_to:type_name -> google.protobuf.Timestamp
-	5,  // 3: analytics.v1.GetOrderTurnoverBySlicesRequest.from:type_name -> google.protobuf.Timestamp
-	5,  // 4: analytics.v1.GetOrderTurnoverBySlicesRequest.to:type_name -> google.protobuf.Timestamp
-	6,  // 5: analytics.v1.GetOrderTurnoverBySlicesRequest.granularity:type_name -> analytics.v1.Granularity
-	1,  // 6: analytics.v1.GetOrderTurnoverBySlicesRequest.slices:type_name -> analytics.v1.TurnoverSlice
-	5,  // 7: analytics.v1.SliceTurnoverRow.period_start:type_name -> google.protobuf.Timestamp
-	3,  // 8: analytics.v1.GetOrderTurnoverBySlicesResponse.rows:type_name -> analytics.v1.SliceTurnoverRow
-	2,  // 9: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:input_type -> analytics.v1.GetOrderTurnoverBySlicesRequest
-	4,  // 10: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:output_type -> analytics.v1.GetOrderTurnoverBySlicesResponse
-	10, // [10:11] is the sub-list for method output_type
-	9,  // [9:10] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	1,  // 0: analytics.v1.ProductCondition.property_filters:type_name -> analytics.v1.PropertyFilter
+	0,  // 1: analytics.v1.TurnoverSlice.condition:type_name -> analytics.v1.ProductCondition
+	6,  // 2: analytics.v1.TurnoverSlice.valid_from:type_name -> google.protobuf.Timestamp
+	6,  // 3: analytics.v1.TurnoverSlice.valid_to:type_name -> google.protobuf.Timestamp
+	6,  // 4: analytics.v1.GetOrderTurnoverBySlicesRequest.from:type_name -> google.protobuf.Timestamp
+	6,  // 5: analytics.v1.GetOrderTurnoverBySlicesRequest.to:type_name -> google.protobuf.Timestamp
+	7,  // 6: analytics.v1.GetOrderTurnoverBySlicesRequest.granularity:type_name -> analytics.v1.Granularity
+	2,  // 7: analytics.v1.GetOrderTurnoverBySlicesRequest.slices:type_name -> analytics.v1.TurnoverSlice
+	6,  // 8: analytics.v1.SliceTurnoverRow.period_start:type_name -> google.protobuf.Timestamp
+	4,  // 9: analytics.v1.GetOrderTurnoverBySlicesResponse.rows:type_name -> analytics.v1.SliceTurnoverRow
+	3,  // 10: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:input_type -> analytics.v1.GetOrderTurnoverBySlicesRequest
+	5,  // 11: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:output_type -> analytics.v1.GetOrderTurnoverBySlicesResponse
+	11, // [11:12] is the sub-list for method output_type
+	10, // [10:11] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_analytics_v1_order_slices_proto_init() }
@@ -525,14 +653,15 @@ func file_analytics_v1_order_slices_proto_init() {
 		return
 	}
 	file_analytics_v1_order_metrics_proto_init()
-	file_analytics_v1_order_slices_proto_msgTypes[3].OneofWrappers = []any{}
+	file_analytics_v1_order_slices_proto_msgTypes[1].OneofWrappers = []any{}
+	file_analytics_v1_order_slices_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_analytics_v1_order_slices_proto_rawDesc), len(file_analytics_v1_order_slices_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

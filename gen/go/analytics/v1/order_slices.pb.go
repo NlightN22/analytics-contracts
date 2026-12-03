@@ -35,7 +35,8 @@ type ProductCondition struct {
 	// Product property conditions: entries with the same property_id are ORed
 	// (whatever their kinds), entries of different properties are ANDed, and the
 	// result is ANDed with the other lists. At most 50 entries (INVALID_ARGUMENT
-	// above); the value ids count toward the 10000 ids of the slice. A product
+	// above); each value_ids list has at most 10000 ids and the value ids count
+	// toward the 50000 ids of the request (RESOURCE_EXHAUSTED). A product
 	// matches an entry when one of its values of that property satisfies it (see
 	// PropertyFilter). Unknown property or value ids match nothing. Properties of a
 	// product are loaded from the platform stream; until the history is loaded the
@@ -119,8 +120,8 @@ func (x *ProductCondition) GetPropertyFilters() []*PropertyFilter {
 //     finite, min <= max;
 //   - bool_value: a boolean value equals it (set explicitly, false included).
 //
-// A kind matches only values of its own kind. Text values are stored up to 1000
-// characters and longer ones are cut. New condition kinds are added later as new
+// A kind matches only values of its own kind. Only text values up to 100
+// characters are stored; contains never matches a longer one. New condition kinds are added later as new
 // fields of this message.
 type PropertyFilter struct {
 	state protoimpl.MessageState `protogen:"open.v1"`

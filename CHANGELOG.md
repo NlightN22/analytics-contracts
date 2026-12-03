@@ -4,6 +4,9 @@ Versions are the git tags of this repository (`go list -m -versions github.com/N
 
 Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
+## v0.13.1 (2026-12-03) docs
+PropertyFilter: limits of the value id lists and the 100-character text values.
+
 ## v0.13.0 (2026-12-03) additive
 ProductCondition.property_filters: filter slice products by 1C property values (reference values, text contains, number range, boolean).
 

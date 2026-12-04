@@ -7,6 +7,9 @@ Kinds: additive (new fields, messages, services, values), docs (comments only, g
 ## v0.14.1 (2026-12-05) additive
 TurnoverSlice.include_conditions and exclude_conditions (any-of and none-of product conditions per slice); GetOrderTurnoverBySlicesRequest.basis (OrderSliceBasis: ORDERS by default, SALES counts realization lines net of returns); GetOrderTurnoverRequest.property_filters (ProductPropertyFilter); GetGrossProfitRequest product_ids, exclude_product_ids and property_filters; GetSalesTurnoverRequest product_ids, exclude_product_ids and property_filters (line-based figures).
 
+## v0.14.0 (unreleased) additive
+CustomerBaseService: GetActiveUnitCount (active customers per period and slice, threshold as a filter) and ListUnitActivity (last shipment, shipment days, median gap per unit); unit DELIVERY_POINT reserved (UNIMPLEMENTED).
+
 ## v0.13.1 (2026-12-03) docs
 PropertyFilter: limits of the value id lists and the 100-character text values.
 

@@ -43,6 +43,11 @@ type OrderSliceMetricsServiceClient interface {
 	// for the whole service, so a call with more than about 80 slices can end with
 	// DEADLINE_EXCEEDED (25 s); split it into several calls.
 	//
+	// The product part of a slice is condition (or its complement) AND any of
+	// include_conditions AND none of exclude_conditions, see TurnoverSlice. With
+	// basis SALES the same slices count realization lines net of returns instead of
+	// orders, see OrderSliceBasis.
+	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT, PERMISSION_DENIED (an organization
 	// outside the caller's scope), RESOURCE_EXHAUSTED (too many slices or ids, more
 	// than 5000 result rows or a query too heavy), ABORTED (the orders changed while
@@ -89,6 +94,11 @@ type OrderSliceMetricsServiceServer interface {
 	// one): about 0.1-0.3 s at production volume and two queries run at a time
 	// for the whole service, so a call with more than about 80 slices can end with
 	// DEADLINE_EXCEEDED (25 s); split it into several calls.
+	//
+	// The product part of a slice is condition (or its complement) AND any of
+	// include_conditions AND none of exclude_conditions, see TurnoverSlice. With
+	// basis SALES the same slices count realization lines net of returns instead of
+	// orders, see OrderSliceBasis.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT, PERMISSION_DENIED (an organization
 	// outside the caller's scope), RESOURCE_EXHAUSTED (too many slices or ids, more

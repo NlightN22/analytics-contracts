@@ -22,6 +22,68 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type OrderSliceBasis int32
+
+const (
+	// Same as ORDERS: requests that do not set the field keep their meaning.
+	OrderSliceBasis_ORDER_SLICE_BASIS_UNSPECIFIED OrderSliceBasis = 0
+	// Order lines, as described on the RPC.
+	OrderSliceBasis_ORDER_SLICE_BASIS_ORDERS OrderSliceBasis = 1
+	// Sale lines of posted realization documents minus the lines of customer
+	// returns, cut by the document date (valid_from and valid_to, from and to apply
+	// to it), the customer of a line is the counterparty of its document. The same
+	// lines and revenue as GetGrossProfit, so the figures match it: product_amount
+	// is the revenue WITHOUT VAT (a return line is negative), product_quantity the
+	// quantity in the stock unit of the product (negative for a return), services
+	// are not counted, sales corrections (documents without lines) are not part of
+	// it. order_count holds the number of documents having a matching line and is
+	// unset for a negated slice; lines_without_amount is always 0. organization_ids
+	// select the document organization. The currency is the document's currency as
+	// in GetGrossProfit.
+	OrderSliceBasis_ORDER_SLICE_BASIS_SALES OrderSliceBasis = 2
+)
+
+// Enum value maps for OrderSliceBasis.
+var (
+	OrderSliceBasis_name = map[int32]string{
+		0: "ORDER_SLICE_BASIS_UNSPECIFIED",
+		1: "ORDER_SLICE_BASIS_ORDERS",
+		2: "ORDER_SLICE_BASIS_SALES",
+	}
+	OrderSliceBasis_value = map[string]int32{
+		"ORDER_SLICE_BASIS_UNSPECIFIED": 0,
+		"ORDER_SLICE_BASIS_ORDERS":      1,
+		"ORDER_SLICE_BASIS_SALES":       2,
+	}
+)
+
+func (x OrderSliceBasis) Enum() *OrderSliceBasis {
+	p := new(OrderSliceBasis)
+	*p = x
+	return p
+}
+
+func (x OrderSliceBasis) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (OrderSliceBasis) Descriptor() protoreflect.EnumDescriptor {
+	return file_analytics_v1_order_slices_proto_enumTypes[0].Descriptor()
+}
+
+func (OrderSliceBasis) Type() protoreflect.EnumType {
+	return &file_analytics_v1_order_slices_proto_enumTypes[0]
+}
+
+func (x OrderSliceBasis) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use OrderSliceBasis.Descriptor instead.
+func (OrderSliceBasis) EnumDescriptor() ([]byte, []int) {
+	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{0}
+}
+
 // Selects products; the lists are combined like the include filters of
 // GetOrderTurnover: OR inside a list, AND between the lists. Empty lists do not
 // restrict. Group and category ids are expanded with their subtree; an unknown
@@ -229,10 +291,23 @@ type TurnoverSlice struct {
 	// Validity of the slice by order date, from inclusive and to exclusive; each
 	// is optional and is cut by the period of the request. A slice whose validity
 	// does not intersect the period returns no rows.
-	ValidFrom     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=valid_from,json=validFrom,proto3" json:"valid_from,omitempty"`
-	ValidTo       *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=valid_to,json=validTo,proto3" json:"valid_to,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ValidFrom *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=valid_from,json=validFrom,proto3" json:"valid_from,omitempty"`
+	ValidTo   *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=valid_to,json=validTo,proto3" json:"valid_to,omitempty"`
+	// Extra product conditions of the slice, both optional. A line belongs to the
+	// slice when it matches condition (or its complement when negate_condition is
+	// set; empty condition: any line) AND matches ANY of include_conditions (a
+	// line matching several is counted once; empty list: no restriction) AND
+	// matches NONE of exclude_conditions (a line matching any of them is dropped).
+	// Each listed condition is a ProductCondition with the usual semantics (OR
+	// inside a list, AND between lists) and must not be empty (INVALID_ARGUMENT).
+	// At most 20 conditions per list. Their ids count toward the limits of the
+	// request (RESOURCE_EXHAUSTED); the property filters of one condition are
+	// limited to 50 entries as in condition. Excludes alone mean all lines of the
+	// customers minus the excluded ones.
+	IncludeConditions []*ProductCondition `protobuf:"bytes,8,rep,name=include_conditions,json=includeConditions,proto3" json:"include_conditions,omitempty"`
+	ExcludeConditions []*ProductCondition `protobuf:"bytes,9,rep,name=exclude_conditions,json=excludeConditions,proto3" json:"exclude_conditions,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *TurnoverSlice) Reset() {
@@ -314,6 +389,20 @@ func (x *TurnoverSlice) GetValidTo() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *TurnoverSlice) GetIncludeConditions() []*ProductCondition {
+	if x != nil {
+		return x.IncludeConditions
+	}
+	return nil
+}
+
+func (x *TurnoverSlice) GetExcludeConditions() []*ProductCondition {
+	if x != nil {
+		return x.ExcludeConditions
+	}
+	return nil
+}
+
 type GetOrderTurnoverBySlicesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Orders are selected by order date: from inclusive, to exclusive, same limits
@@ -328,7 +417,9 @@ type GetOrderTurnoverBySlicesRequest struct {
 	OrganizationIds []string `protobuf:"bytes,5,rep,name=organization_ids,json=organizationIds,proto3" json:"organization_ids,omitempty"`
 	// 1 to 200 slices. Every id list of a slice holds at most 10000 values and the
 	// ids of the whole request at most 50000, more is RESOURCE_EXHAUSTED.
-	Slices        []*TurnoverSlice `protobuf:"bytes,6,rep,name=slices,proto3" json:"slices,omitempty"`
+	Slices []*TurnoverSlice `protobuf:"bytes,6,rep,name=slices,proto3" json:"slices,omitempty"`
+	// What is counted: orders (the default) or realization lines net of returns.
+	Basis         OrderSliceBasis `protobuf:"varint,7,opt,name=basis,proto3,enum=analytics.v1.OrderSliceBasis" json:"basis,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -403,6 +494,13 @@ func (x *GetOrderTurnoverBySlicesRequest) GetSlices() []*TurnoverSlice {
 		return x.Slices
 	}
 	return nil
+}
+
+func (x *GetOrderTurnoverBySlicesRequest) GetBasis() OrderSliceBasis {
+	if x != nil {
+		return x.Basis
+	}
+	return OrderSliceBasis_ORDER_SLICE_BASIS_UNSPECIFIED
 }
 
 type SliceTurnoverRow struct {
@@ -573,7 +671,7 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"bool_value\x18\x06 \x01(\bH\x02R\tboolValue\x88\x01\x01B\x06\n" +
 	"\x04_minB\x06\n" +
 	"\x04_maxB\r\n" +
-	"\v_bool_value\"\xd6\x02\n" +
+	"\v_bool_value\"\xf4\x03\n" +
 	"\rTurnoverSlice\x12\x19\n" +
 	"\bslice_id\x18\x01 \x01(\tR\asliceId\x12!\n" +
 	"\fcustomer_ids\x18\x02 \x03(\tR\vcustomerIds\x12,\n" +
@@ -582,14 +680,17 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"\x10negate_condition\x18\x05 \x01(\bR\x0fnegateCondition\x129\n" +
 	"\n" +
 	"valid_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tvalidFrom\x125\n" +
-	"\bvalid_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\avalidTo\"\xb7\x02\n" +
+	"\bvalid_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\avalidTo\x12M\n" +
+	"\x12include_conditions\x18\b \x03(\v2\x1e.analytics.v1.ProductConditionR\x11includeConditions\x12M\n" +
+	"\x12exclude_conditions\x18\t \x03(\v2\x1e.analytics.v1.ProductConditionR\x11excludeConditions\"\xec\x02\n" +
 	"\x1fGetOrderTurnoverBySlicesRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12;\n" +
 	"\vgranularity\x18\x03 \x01(\x0e2\x19.analytics.v1.GranularityR\vgranularity\x12\x1b\n" +
 	"\ttime_zone\x18\x04 \x01(\tR\btimeZone\x12)\n" +
 	"\x10organization_ids\x18\x05 \x03(\tR\x0forganizationIds\x123\n" +
-	"\x06slices\x18\x06 \x03(\v2\x1b.analytics.v1.TurnoverSliceR\x06slices\"\xc2\x02\n" +
+	"\x06slices\x18\x06 \x03(\v2\x1b.analytics.v1.TurnoverSliceR\x06slices\x123\n" +
+	"\x05basis\x18\a \x01(\x0e2\x1d.analytics.v1.OrderSliceBasisR\x05basis\"\xc2\x02\n" +
 	"\x10SliceTurnoverRow\x12\x19\n" +
 	"\bslice_id\x18\x01 \x01(\tR\asliceId\x12=\n" +
 	"\fperiod_start\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vperiodStart\x12\x1a\n" +
@@ -601,7 +702,11 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"\x14lines_without_amount\x18\a \x01(\x03R\x12linesWithoutAmountB\x0e\n" +
 	"\f_order_count\"V\n" +
 	" GetOrderTurnoverBySlicesResponse\x122\n" +
-	"\x04rows\x18\x01 \x03(\v2\x1e.analytics.v1.SliceTurnoverRowR\x04rows2\x95\x01\n" +
+	"\x04rows\x18\x01 \x03(\v2\x1e.analytics.v1.SliceTurnoverRowR\x04rows*o\n" +
+	"\x0fOrderSliceBasis\x12!\n" +
+	"\x1dORDER_SLICE_BASIS_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18ORDER_SLICE_BASIS_ORDERS\x10\x01\x12\x1b\n" +
+	"\x17ORDER_SLICE_BASIS_SALES\x10\x022\x95\x01\n" +
 	"\x18OrderSliceMetricsService\x12y\n" +
 	"\x18GetOrderTurnoverBySlices\x12-.analytics.v1.GetOrderTurnoverBySlicesRequest\x1a..analytics.v1.GetOrderTurnoverBySlicesResponseBJZHgithub.com/NlightN22/analytics-contracts/gen/go/analytics/v1;analyticsv1b\x06proto3"
 
@@ -617,35 +722,40 @@ func file_analytics_v1_order_slices_proto_rawDescGZIP() []byte {
 	return file_analytics_v1_order_slices_proto_rawDescData
 }
 
+var file_analytics_v1_order_slices_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_analytics_v1_order_slices_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_analytics_v1_order_slices_proto_goTypes = []any{
-	(*ProductCondition)(nil),                 // 0: analytics.v1.ProductCondition
-	(*PropertyFilter)(nil),                   // 1: analytics.v1.PropertyFilter
-	(*TurnoverSlice)(nil),                    // 2: analytics.v1.TurnoverSlice
-	(*GetOrderTurnoverBySlicesRequest)(nil),  // 3: analytics.v1.GetOrderTurnoverBySlicesRequest
-	(*SliceTurnoverRow)(nil),                 // 4: analytics.v1.SliceTurnoverRow
-	(*GetOrderTurnoverBySlicesResponse)(nil), // 5: analytics.v1.GetOrderTurnoverBySlicesResponse
-	(*timestamppb.Timestamp)(nil),            // 6: google.protobuf.Timestamp
-	(Granularity)(0),                         // 7: analytics.v1.Granularity
+	(OrderSliceBasis)(0),                     // 0: analytics.v1.OrderSliceBasis
+	(*ProductCondition)(nil),                 // 1: analytics.v1.ProductCondition
+	(*PropertyFilter)(nil),                   // 2: analytics.v1.PropertyFilter
+	(*TurnoverSlice)(nil),                    // 3: analytics.v1.TurnoverSlice
+	(*GetOrderTurnoverBySlicesRequest)(nil),  // 4: analytics.v1.GetOrderTurnoverBySlicesRequest
+	(*SliceTurnoverRow)(nil),                 // 5: analytics.v1.SliceTurnoverRow
+	(*GetOrderTurnoverBySlicesResponse)(nil), // 6: analytics.v1.GetOrderTurnoverBySlicesResponse
+	(*timestamppb.Timestamp)(nil),            // 7: google.protobuf.Timestamp
+	(Granularity)(0),                         // 8: analytics.v1.Granularity
 }
 var file_analytics_v1_order_slices_proto_depIdxs = []int32{
-	1,  // 0: analytics.v1.ProductCondition.property_filters:type_name -> analytics.v1.PropertyFilter
-	0,  // 1: analytics.v1.TurnoverSlice.condition:type_name -> analytics.v1.ProductCondition
-	6,  // 2: analytics.v1.TurnoverSlice.valid_from:type_name -> google.protobuf.Timestamp
-	6,  // 3: analytics.v1.TurnoverSlice.valid_to:type_name -> google.protobuf.Timestamp
-	6,  // 4: analytics.v1.GetOrderTurnoverBySlicesRequest.from:type_name -> google.protobuf.Timestamp
-	6,  // 5: analytics.v1.GetOrderTurnoverBySlicesRequest.to:type_name -> google.protobuf.Timestamp
-	7,  // 6: analytics.v1.GetOrderTurnoverBySlicesRequest.granularity:type_name -> analytics.v1.Granularity
-	2,  // 7: analytics.v1.GetOrderTurnoverBySlicesRequest.slices:type_name -> analytics.v1.TurnoverSlice
-	6,  // 8: analytics.v1.SliceTurnoverRow.period_start:type_name -> google.protobuf.Timestamp
-	4,  // 9: analytics.v1.GetOrderTurnoverBySlicesResponse.rows:type_name -> analytics.v1.SliceTurnoverRow
-	3,  // 10: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:input_type -> analytics.v1.GetOrderTurnoverBySlicesRequest
-	5,  // 11: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:output_type -> analytics.v1.GetOrderTurnoverBySlicesResponse
-	11, // [11:12] is the sub-list for method output_type
-	10, // [10:11] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	2,  // 0: analytics.v1.ProductCondition.property_filters:type_name -> analytics.v1.PropertyFilter
+	1,  // 1: analytics.v1.TurnoverSlice.condition:type_name -> analytics.v1.ProductCondition
+	7,  // 2: analytics.v1.TurnoverSlice.valid_from:type_name -> google.protobuf.Timestamp
+	7,  // 3: analytics.v1.TurnoverSlice.valid_to:type_name -> google.protobuf.Timestamp
+	1,  // 4: analytics.v1.TurnoverSlice.include_conditions:type_name -> analytics.v1.ProductCondition
+	1,  // 5: analytics.v1.TurnoverSlice.exclude_conditions:type_name -> analytics.v1.ProductCondition
+	7,  // 6: analytics.v1.GetOrderTurnoverBySlicesRequest.from:type_name -> google.protobuf.Timestamp
+	7,  // 7: analytics.v1.GetOrderTurnoverBySlicesRequest.to:type_name -> google.protobuf.Timestamp
+	8,  // 8: analytics.v1.GetOrderTurnoverBySlicesRequest.granularity:type_name -> analytics.v1.Granularity
+	3,  // 9: analytics.v1.GetOrderTurnoverBySlicesRequest.slices:type_name -> analytics.v1.TurnoverSlice
+	0,  // 10: analytics.v1.GetOrderTurnoverBySlicesRequest.basis:type_name -> analytics.v1.OrderSliceBasis
+	7,  // 11: analytics.v1.SliceTurnoverRow.period_start:type_name -> google.protobuf.Timestamp
+	5,  // 12: analytics.v1.GetOrderTurnoverBySlicesResponse.rows:type_name -> analytics.v1.SliceTurnoverRow
+	4,  // 13: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:input_type -> analytics.v1.GetOrderTurnoverBySlicesRequest
+	6,  // 14: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:output_type -> analytics.v1.GetOrderTurnoverBySlicesResponse
+	14, // [14:15] is the sub-list for method output_type
+	13, // [13:14] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_analytics_v1_order_slices_proto_init() }
@@ -661,13 +771,14 @@ func file_analytics_v1_order_slices_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_analytics_v1_order_slices_proto_rawDesc), len(file_analytics_v1_order_slices_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_analytics_v1_order_slices_proto_goTypes,
 		DependencyIndexes: file_analytics_v1_order_slices_proto_depIdxs,
+		EnumInfos:         file_analytics_v1_order_slices_proto_enumTypes,
 		MessageInfos:      file_analytics_v1_order_slices_proto_msgTypes,
 	}.Build()
 	File_analytics_v1_order_slices_proto = out.File

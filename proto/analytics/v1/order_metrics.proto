@@ -212,6 +212,30 @@ message GetOrderTurnoverRequest {
   repeated string exclude_shipment_schemes = 28;
   repeated string order_statuses = 29;
   repeated string exclude_order_statuses = 30;
+
+  // Product property conditions with the semantics of
+  // ProductCondition.property_filters of GetOrderTurnoverBySlices: entries with
+  // the same property_id are ORed, entries of different properties are ANDed, and
+  // the result is ANDed with the other product filters; a line counts when its
+  // product matches (the line mode of product_amount applies). At most 50
+  // entries and 1000 ids in one value_ids list (INVALID_ARGUMENT above). Unknown property or value ids match nothing.
+  repeated ProductPropertyFilter property_filters = 31;
+}
+
+// One condition on one property of a product, the key is the 1C property id.
+// Exactly one condition kind per entry, otherwise INVALID_ARGUMENT: value_ids
+// (reference values, a match on any of them), contains (a text value contains
+// the string, case-insensitive, 1 to 200 characters), min and/or max (a number
+// value inside the inclusive range, finite, min <= max) or bool_value. The
+// fields are the same as in PropertyFilter of GetOrderTurnoverBySlices (which
+// cannot be imported here without an import cycle).
+message ProductPropertyFilter {
+  string property_id = 1;
+  repeated string value_ids = 2;
+  string contains = 3;
+  optional double min = 4;
+  optional double max = 5;
+  optional bool bool_value = 6;
 }
 
 message OrderTurnoverRow {

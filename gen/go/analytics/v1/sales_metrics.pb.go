@@ -132,8 +132,22 @@ type GetSalesTurnoverRequest struct {
 	// deleted group excludes nothing, and a counterparty without a known group is
 	// never excluded by it. At most 1000 values.
 	ExcludeCounterpartyGroupIds []string `protobuf:"bytes,16,rep,name=exclude_counterparty_group_ids,json=excludeCounterpartyGroupIds,proto3" json:"exclude_counterparty_group_ids,omitempty"`
-	unknownFields               protoimpl.UnknownFields
-	sizeCache                   protoimpl.SizeCache
+	// Product filters (each at most 1000 values or 50 property entries,
+	// INVALID_ARGUMENT above); semantics as in GetGrossProfitRequest.product_ids,
+	// exclude_product_ids and property_filters. When any of them is set the figures
+	// are NOT the document totals but the sums of the matching lines of sale and
+	// return documents (the lines GetGrossProfit counts, which also have the same
+	// counterparty, organization and contract filters here): amount is the revenue
+	// WITHOUT VAT of those lines, so amount_excluding_vat_basis equals amount, a
+	// document is counted once however many lines match, documents_without_amount
+	// are documents none of whose matching lines has a revenue. Corrections are
+	// documents without lines and are not part of such figures: corrections is
+	// zero, net_sales is sales - returns and corrections_without_effect is 0.
+	ProductIds        []string          `protobuf:"bytes,17,rep,name=product_ids,json=productIds,proto3" json:"product_ids,omitempty"`
+	ExcludeProductIds []string          `protobuf:"bytes,18,rep,name=exclude_product_ids,json=excludeProductIds,proto3" json:"exclude_product_ids,omitempty"`
+	PropertyFilters   []*PropertyFilter `protobuf:"bytes,19,rep,name=property_filters,json=propertyFilters,proto3" json:"property_filters,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetSalesTurnoverRequest) Reset() {
@@ -274,6 +288,27 @@ func (x *GetSalesTurnoverRequest) GetCounterpartyGroupIds() []string {
 func (x *GetSalesTurnoverRequest) GetExcludeCounterpartyGroupIds() []string {
 	if x != nil {
 		return x.ExcludeCounterpartyGroupIds
+	}
+	return nil
+}
+
+func (x *GetSalesTurnoverRequest) GetProductIds() []string {
+	if x != nil {
+		return x.ProductIds
+	}
+	return nil
+}
+
+func (x *GetSalesTurnoverRequest) GetExcludeProductIds() []string {
+	if x != nil {
+		return x.ExcludeProductIds
+	}
+	return nil
+}
+
+func (x *GetSalesTurnoverRequest) GetPropertyFilters() []*PropertyFilter {
+	if x != nil {
+		return x.PropertyFilters
 	}
 	return nil
 }
@@ -536,7 +571,7 @@ var File_analytics_v1_sales_metrics_proto protoreflect.FileDescriptor
 
 const file_analytics_v1_sales_metrics_proto_rawDesc = "" +
 	"\n" +
-	" analytics/v1/sales_metrics.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd4\x06\n" +
+	" analytics/v1/sales_metrics.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fanalytics/v1/order_slices.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xee\a\n" +
 	"\x17GetSalesTurnoverRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12;\n" +
@@ -554,7 +589,11 @@ const file_analytics_v1_sales_metrics_proto_rawDesc = "" +
 	"\x14exclude_contract_ids\x18\r \x03(\tR\x12excludeContractIds\x12G\n" +
 	" exclude_counterparty_manager_ids\x18\x0e \x03(\tR\x1dexcludeCounterpartyManagerIds\x124\n" +
 	"\x16counterparty_group_ids\x18\x0f \x03(\tR\x14counterpartyGroupIds\x12C\n" +
-	"\x1eexclude_counterparty_group_ids\x18\x10 \x03(\tR\x1bexcludeCounterpartyGroupIds\"\xc3\x01\n" +
+	"\x1eexclude_counterparty_group_ids\x18\x10 \x03(\tR\x1bexcludeCounterpartyGroupIds\x12\x1f\n" +
+	"\vproduct_ids\x18\x11 \x03(\tR\n" +
+	"productIds\x12.\n" +
+	"\x13exclude_product_ids\x18\x12 \x03(\tR\x11excludeProductIds\x12G\n" +
+	"\x10property_filters\x18\x13 \x03(\v2\x1c.analytics.v1.PropertyFilterR\x0fpropertyFilters\"\xc3\x01\n" +
 	"\vSalesAmount\x12\x16\n" +
 	"\x06amount\x18\x01 \x01(\tR\x06amount\x12;\n" +
 	"\x1aamount_excluding_vat_basis\x18\x02 \x01(\tR\x17amountExcludingVatBasis\x12%\n" +
@@ -604,25 +643,27 @@ var file_analytics_v1_sales_metrics_proto_goTypes = []any{
 	(*GetSalesTurnoverResponse)(nil), // 4: analytics.v1.GetSalesTurnoverResponse
 	(*timestamppb.Timestamp)(nil),    // 5: google.protobuf.Timestamp
 	(Granularity)(0),                 // 6: analytics.v1.Granularity
+	(*PropertyFilter)(nil),           // 7: analytics.v1.PropertyFilter
 }
 var file_analytics_v1_sales_metrics_proto_depIdxs = []int32{
 	5,  // 0: analytics.v1.GetSalesTurnoverRequest.from:type_name -> google.protobuf.Timestamp
 	5,  // 1: analytics.v1.GetSalesTurnoverRequest.to:type_name -> google.protobuf.Timestamp
 	6,  // 2: analytics.v1.GetSalesTurnoverRequest.granularity:type_name -> analytics.v1.Granularity
 	0,  // 3: analytics.v1.GetSalesTurnoverRequest.dimension:type_name -> analytics.v1.SalesDimension
-	5,  // 4: analytics.v1.SalesTurnoverRow.period_start:type_name -> google.protobuf.Timestamp
-	2,  // 5: analytics.v1.SalesTurnoverRow.sales:type_name -> analytics.v1.SalesAmount
-	2,  // 6: analytics.v1.SalesTurnoverRow.returns:type_name -> analytics.v1.SalesAmount
-	2,  // 7: analytics.v1.SalesTurnoverRow.corrections:type_name -> analytics.v1.SalesAmount
-	2,  // 8: analytics.v1.SalesTurnoverRow.net_sales:type_name -> analytics.v1.SalesAmount
-	3,  // 9: analytics.v1.GetSalesTurnoverResponse.rows:type_name -> analytics.v1.SalesTurnoverRow
-	1,  // 10: analytics.v1.SalesMetricsService.GetSalesTurnover:input_type -> analytics.v1.GetSalesTurnoverRequest
-	4,  // 11: analytics.v1.SalesMetricsService.GetSalesTurnover:output_type -> analytics.v1.GetSalesTurnoverResponse
-	11, // [11:12] is the sub-list for method output_type
-	10, // [10:11] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	7,  // 4: analytics.v1.GetSalesTurnoverRequest.property_filters:type_name -> analytics.v1.PropertyFilter
+	5,  // 5: analytics.v1.SalesTurnoverRow.period_start:type_name -> google.protobuf.Timestamp
+	2,  // 6: analytics.v1.SalesTurnoverRow.sales:type_name -> analytics.v1.SalesAmount
+	2,  // 7: analytics.v1.SalesTurnoverRow.returns:type_name -> analytics.v1.SalesAmount
+	2,  // 8: analytics.v1.SalesTurnoverRow.corrections:type_name -> analytics.v1.SalesAmount
+	2,  // 9: analytics.v1.SalesTurnoverRow.net_sales:type_name -> analytics.v1.SalesAmount
+	3,  // 10: analytics.v1.GetSalesTurnoverResponse.rows:type_name -> analytics.v1.SalesTurnoverRow
+	1,  // 11: analytics.v1.SalesMetricsService.GetSalesTurnover:input_type -> analytics.v1.GetSalesTurnoverRequest
+	4,  // 12: analytics.v1.SalesMetricsService.GetSalesTurnover:output_type -> analytics.v1.GetSalesTurnoverResponse
+	12, // [12:13] is the sub-list for method output_type
+	11, // [11:12] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_analytics_v1_sales_metrics_proto_init() }
@@ -631,6 +672,7 @@ func file_analytics_v1_sales_metrics_proto_init() {
 		return
 	}
 	file_analytics_v1_order_metrics_proto_init()
+	file_analytics_v1_order_slices_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

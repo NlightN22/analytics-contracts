@@ -3,6 +3,7 @@ syntax = "proto3";
 package analytics.v1;
 
 import "analytics/v1/order_metrics.proto";
+import "analytics/v1/order_slices.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/NlightN22/analytics-contracts/gen/go/analytics/v1;analyticsv1";
@@ -82,6 +83,21 @@ message GetSalesTurnoverRequest {
   // deleted group excludes nothing, and a counterparty without a known group is
   // never excluded by it. At most 1000 values.
   repeated string exclude_counterparty_group_ids = 16;
+
+  // Product filters (each at most 1000 values or 50 property entries,
+  // INVALID_ARGUMENT above); semantics as in GetGrossProfitRequest.product_ids,
+  // exclude_product_ids and property_filters. When any of them is set the figures
+  // are NOT the document totals but the sums of the matching lines of sale and
+  // return documents (the lines GetGrossProfit counts, which also have the same
+  // counterparty, organization and contract filters here): amount is the revenue
+  // WITHOUT VAT of those lines, so amount_excluding_vat_basis equals amount, a
+  // document is counted once however many lines match, documents_without_amount
+  // are documents none of whose matching lines has a revenue. Corrections are
+  // documents without lines and are not part of such figures: corrections is
+  // zero, net_sales is sales - returns and corrections_without_effect is 0.
+  repeated string product_ids = 17;
+  repeated string exclude_product_ids = 18;
+  repeated PropertyFilter property_filters = 19;
 }
 
 // One measure of a bucket. Document totals are summed as the source reports

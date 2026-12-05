@@ -195,8 +195,21 @@ type GetGrossProfitRequest struct {
 	// Products of these manufacturer groups are left out; an unknown or deleted
 	// group excludes nothing.
 	ExcludeManufacturerGroupIds []string `protobuf:"bytes,22,rep,name=exclude_manufacturer_group_ids,json=excludeManufacturerGroupIds,proto3" json:"exclude_manufacturer_group_ids,omitempty"`
-	unknownFields               protoimpl.UnknownFields
-	sizeCache                   protoimpl.SizeCache
+	// Sold products by id (at most 1000 values; INVALID_ARGUMENT above). A line
+	// counts when its product is listed; a return line of an unlisted product is
+	// left out like any other line.
+	ProductIds []string `protobuf:"bytes,23,rep,name=product_ids,json=productIds,proto3" json:"product_ids,omitempty"`
+	// Lines of these products are left out (at most 1000 values); unknown ids
+	// exclude nothing.
+	ExcludeProductIds []string `protobuf:"bytes,24,rep,name=exclude_product_ids,json=excludeProductIds,proto3" json:"exclude_product_ids,omitempty"`
+	// Product property conditions with the semantics of
+	// ProductCondition.property_filters of GetOrderTurnoverBySlices (same
+	// property ORed, different properties ANDed, ANDed with the other product
+	// filters; at most 50 entries, INVALID_ARGUMENT above). Unknown property or
+	// value ids match nothing.
+	PropertyFilters []*PropertyFilter `protobuf:"bytes,25,rep,name=property_filters,json=propertyFilters,proto3" json:"property_filters,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetGrossProfitRequest) Reset() {
@@ -379,6 +392,27 @@ func (x *GetGrossProfitRequest) GetManufacturerGroupIds() []string {
 func (x *GetGrossProfitRequest) GetExcludeManufacturerGroupIds() []string {
 	if x != nil {
 		return x.ExcludeManufacturerGroupIds
+	}
+	return nil
+}
+
+func (x *GetGrossProfitRequest) GetProductIds() []string {
+	if x != nil {
+		return x.ProductIds
+	}
+	return nil
+}
+
+func (x *GetGrossProfitRequest) GetExcludeProductIds() []string {
+	if x != nil {
+		return x.ExcludeProductIds
+	}
+	return nil
+}
+
+func (x *GetGrossProfitRequest) GetPropertyFilters() []*PropertyFilter {
+	if x != nil {
+		return x.PropertyFilters
 	}
 	return nil
 }
@@ -690,7 +724,8 @@ var File_analytics_v1_gross_profit_proto protoreflect.FileDescriptor
 
 const file_analytics_v1_gross_profit_proto_rawDesc = "" +
 	"\n" +
-	"\x1fanalytics/v1/gross_profit.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9b\t\n" +
+	"\x1fanalytics/v1/gross_profit.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fanalytics/v1/order_slices.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb5\n" +
+	"\n" +
 	"\x15GetGrossProfitRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12;\n" +
@@ -714,7 +749,11 @@ const file_analytics_v1_gross_profit_proto_rawDesc = "" +
 	"\x1cexclude_product_category_ids\x18\x13 \x03(\tR\x19excludeProductCategoryIds\x12C\n" +
 	"\x1eexclude_counterparty_group_ids\x18\x14 \x03(\tR\x1bexcludeCounterpartyGroupIds\x124\n" +
 	"\x16manufacturer_group_ids\x18\x15 \x03(\tR\x14manufacturerGroupIds\x12C\n" +
-	"\x1eexclude_manufacturer_group_ids\x18\x16 \x03(\tR\x1bexcludeManufacturerGroupIds\"\xe1\x02\n" +
+	"\x1eexclude_manufacturer_group_ids\x18\x16 \x03(\tR\x1bexcludeManufacturerGroupIds\x12\x1f\n" +
+	"\vproduct_ids\x18\x17 \x03(\tR\n" +
+	"productIds\x12.\n" +
+	"\x13exclude_product_ids\x18\x18 \x03(\tR\x11excludeProductIds\x12G\n" +
+	"\x10property_filters\x18\x19 \x03(\v2\x1c.analytics.v1.PropertyFilterR\x0fpropertyFilters\"\xe1\x02\n" +
 	"\x13GrossProfitCoverage\x12\x1f\n" +
 	"\vlines_total\x18\x01 \x01(\x03R\n" +
 	"linesTotal\x12&\n" +
@@ -781,6 +820,7 @@ var file_analytics_v1_gross_profit_proto_goTypes = []any{
 	(*GetGrossProfitResponse)(nil), // 5: analytics.v1.GetGrossProfitResponse
 	(*timestamppb.Timestamp)(nil),  // 6: google.protobuf.Timestamp
 	(Granularity)(0),               // 7: analytics.v1.Granularity
+	(*PropertyFilter)(nil),         // 8: analytics.v1.PropertyFilter
 }
 var file_analytics_v1_gross_profit_proto_depIdxs = []int32{
 	6,  // 0: analytics.v1.GetGrossProfitRequest.from:type_name -> google.protobuf.Timestamp
@@ -788,18 +828,19 @@ var file_analytics_v1_gross_profit_proto_depIdxs = []int32{
 	7,  // 2: analytics.v1.GetGrossProfitRequest.granularity:type_name -> analytics.v1.Granularity
 	1,  // 3: analytics.v1.GetGrossProfitRequest.dimension:type_name -> analytics.v1.GrossProfitDimension
 	0,  // 4: analytics.v1.GetGrossProfitRequest.basis:type_name -> analytics.v1.GrossProfitBasis
-	6,  // 5: analytics.v1.GrossProfitRow.period_start:type_name -> google.protobuf.Timestamp
-	3,  // 6: analytics.v1.GrossProfitRow.coverage:type_name -> analytics.v1.GrossProfitCoverage
-	6,  // 7: analytics.v1.GrossProfitRow.computed_at:type_name -> google.protobuf.Timestamp
-	6,  // 8: analytics.v1.GrossProfitRow.last_revised_at:type_name -> google.protobuf.Timestamp
-	4,  // 9: analytics.v1.GetGrossProfitResponse.rows:type_name -> analytics.v1.GrossProfitRow
-	2,  // 10: analytics.v1.GrossProfitService.GetGrossProfit:input_type -> analytics.v1.GetGrossProfitRequest
-	5,  // 11: analytics.v1.GrossProfitService.GetGrossProfit:output_type -> analytics.v1.GetGrossProfitResponse
-	11, // [11:12] is the sub-list for method output_type
-	10, // [10:11] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	8,  // 5: analytics.v1.GetGrossProfitRequest.property_filters:type_name -> analytics.v1.PropertyFilter
+	6,  // 6: analytics.v1.GrossProfitRow.period_start:type_name -> google.protobuf.Timestamp
+	3,  // 7: analytics.v1.GrossProfitRow.coverage:type_name -> analytics.v1.GrossProfitCoverage
+	6,  // 8: analytics.v1.GrossProfitRow.computed_at:type_name -> google.protobuf.Timestamp
+	6,  // 9: analytics.v1.GrossProfitRow.last_revised_at:type_name -> google.protobuf.Timestamp
+	4,  // 10: analytics.v1.GetGrossProfitResponse.rows:type_name -> analytics.v1.GrossProfitRow
+	2,  // 11: analytics.v1.GrossProfitService.GetGrossProfit:input_type -> analytics.v1.GetGrossProfitRequest
+	5,  // 12: analytics.v1.GrossProfitService.GetGrossProfit:output_type -> analytics.v1.GetGrossProfitResponse
+	12, // [12:13] is the sub-list for method output_type
+	11, // [11:12] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_analytics_v1_gross_profit_proto_init() }
@@ -808,6 +849,7 @@ func file_analytics_v1_gross_profit_proto_init() {
 		return
 	}
 	file_analytics_v1_order_metrics_proto_init()
+	file_analytics_v1_order_slices_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

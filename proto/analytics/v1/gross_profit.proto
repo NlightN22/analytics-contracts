@@ -3,6 +3,7 @@ syntax = "proto3";
 package analytics.v1;
 
 import "analytics/v1/order_metrics.proto";
+import "analytics/v1/order_slices.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/NlightN22/analytics-contracts/gen/go/analytics/v1;analyticsv1";
@@ -125,6 +126,20 @@ message GetGrossProfitRequest {
   // Products of these manufacturer groups are left out; an unknown or deleted
   // group excludes nothing.
   repeated string exclude_manufacturer_group_ids = 22;
+
+  // Sold products by id (at most 1000 values; INVALID_ARGUMENT above). A line
+  // counts when its product is listed; a return line of an unlisted product is
+  // left out like any other line.
+  repeated string product_ids = 23;
+  // Lines of these products are left out (at most 1000 values); unknown ids
+  // exclude nothing.
+  repeated string exclude_product_ids = 24;
+  // Product property conditions with the semantics of
+  // ProductCondition.property_filters of GetOrderTurnoverBySlices (same
+  // property ORed, different properties ANDed, ANDed with the other product
+  // filters; at most 50 entries, INVALID_ARGUMENT above). Unknown property or
+  // value ids match nothing.
+  repeated PropertyFilter property_filters = 25;
 }
 
 // How many lines of a bucket have a cost and why the others have none.

@@ -408,7 +408,8 @@ func (x *TurnoverSlice) GetExcludeConditions() []*ProductCondition {
 type GetOrderTurnoverBySlicesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Orders are selected by order date: from inclusive, to exclusive, same limits
-	// as GetOrderTurnover (between 2000-01-01 and 2100-01-01, at most 5 years).
+	// as GetOrderTurnover (between 2000-01-01 and 2100-01-01, at most 5 years);
+	// with basis SALES the practical window is shorter, see the RPC.
 	From *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=from,proto3" json:"from,omitempty"`
 	To   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=to,proto3" json:"to,omitempty"`
 	// Required: UNSPECIFIED is rejected, use NONE for one row per slice.

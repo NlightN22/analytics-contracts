@@ -30,13 +30,25 @@ service OrderSliceMetricsService {
   // basis SALES the same slices count realization lines net of returns instead of
   // orders, see OrderSliceBasis.
   //
+  // Basis SALES limits (the service runs in a 256 MB container): all sale and
+  // return lines of the period for the request's organizations are scanned, and
+  // for every customer when a slice is defined only by customer groups, whether
+  // or not a slice takes them; more than 2 million scanned lines are
+  // RESOURCE_EXHAUSTED. At today's volume (about 1.2 million lines a year) the
+  // practical window is about 12 to 18 months, shrinking as volume grows, not the
+  // 5 years of the period check. More than 2 million (slice, document) pairs
+  // over all slices without negate_condition are RESOURCE_EXHAUSTED too. SALES
+  // calls run one at a time and the wait for the slot counts against the same
+  // 25 s deadline, so a call queued behind a long one can end with
+  // DEADLINE_EXCEEDED before it starts; a slow overlapping call can end with it
+  // too. A host can switch SALES off: UNIMPLEMENTED.
+  //
   // Errors: UNAUTHENTICATED, INVALID_ARGUMENT, PERMISSION_DENIED (an organization
   // outside the caller's scope), RESOURCE_EXHAUSTED (too many slices or ids, more
-  // than 5000 result rows or a query too heavy; with basis SALES also more than
-  // 2 million matching lines in the period or too many overlapping slices: more than 2 million (slice, document)
-  // pairs; a slow overlapping call can end with DEADLINE_EXCEEDED instead), ABORTED (the orders changed while
-  // the complement of a slice was calculated: retry), DEADLINE_EXCEEDED,
-  // CANCELLED, INTERNAL.
+  // than 5000 result rows or a query too heavy; with basis SALES also the limits
+  // above), ABORTED (the orders changed while the complement of a slice was
+  // calculated: retry), DEADLINE_EXCEEDED, UNIMPLEMENTED (basis SALES switched
+  // off on the host), CANCELLED, INTERNAL.
   rpc GetOrderTurnoverBySlices(GetOrderTurnoverBySlicesRequest) returns (GetOrderTurnoverBySlicesResponse);
 }
 
@@ -121,7 +133,8 @@ message TurnoverSlice {
 
 message GetOrderTurnoverBySlicesRequest {
   // Orders are selected by order date: from inclusive, to exclusive, same limits
-  // as GetOrderTurnover (between 2000-01-01 and 2100-01-01, at most 5 years).
+  // as GetOrderTurnover (between 2000-01-01 and 2100-01-01, at most 5 years);
+  // with basis SALES the practical window is shorter, see the RPC.
   google.protobuf.Timestamp from = 1;
   google.protobuf.Timestamp to = 2;
   // Required: UNSPECIFIED is rejected, use NONE for one row per slice.

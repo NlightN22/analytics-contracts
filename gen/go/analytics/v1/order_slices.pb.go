@@ -37,7 +37,9 @@ const (
 	// quantity in the stock unit of the product (negative for a return), services
 	// are not counted, sales corrections (documents without lines) are not part of
 	// it. order_count holds the number of documents having a matching line and is
-	// unset for a negated slice; lines_without_amount is always 0. organization_ids
+	// unset for a negated slice (documents are told apart by a 64-bit hash of
+	// their id, so with about a million documents two of them can be counted as
+	// one with a probability of about 1e-8 per request); lines_without_amount is always 0. organization_ids
 	// select the document organization. The currency is the document's currency as
 	// in GetGrossProfit.
 	OrderSliceBasis_ORDER_SLICE_BASIS_SALES OrderSliceBasis = 2

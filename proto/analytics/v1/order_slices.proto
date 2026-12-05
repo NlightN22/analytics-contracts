@@ -32,7 +32,8 @@ service OrderSliceMetricsService {
   //
   // Errors: UNAUTHENTICATED, INVALID_ARGUMENT, PERMISSION_DENIED (an organization
   // outside the caller's scope), RESOURCE_EXHAUSTED (too many slices or ids, more
-  // than 5000 result rows or a query too heavy), ABORTED (the orders changed while
+  // than 5000 result rows or a query too heavy; with basis SALES also more than
+  // 3 million matching lines in the period or too many overlapping slices), ABORTED (the orders changed while
   // the complement of a slice was calculated: retry), DEADLINE_EXCEEDED,
   // CANCELLED, INTERNAL.
   rpc GetOrderTurnoverBySlices(GetOrderTurnoverBySlicesRequest) returns (GetOrderTurnoverBySlicesResponse);
@@ -148,7 +149,9 @@ enum OrderSliceBasis {
   // quantity in the stock unit of the product (negative for a return), services
   // are not counted, sales corrections (documents without lines) are not part of
   // it. order_count holds the number of documents having a matching line and is
-  // unset for a negated slice; lines_without_amount is always 0. organization_ids
+  // unset for a negated slice (documents are told apart by a 64-bit hash of
+  // their id, so with about a million documents two of them can be counted as
+  // one with a probability of about 1e-8 per request); lines_without_amount is always 0. organization_ids
   // select the document organization. The currency is the document's currency as
   // in GetGrossProfit.
   ORDER_SLICE_BASIS_SALES = 2;

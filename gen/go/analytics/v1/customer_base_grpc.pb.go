@@ -48,7 +48,12 @@ type CustomerBaseServiceClient interface {
 	// the currency catalog like GetGrossProfit; amounts of different currencies are
 	// never mixed or converted. Lines in any other currency, including an empty or
 	// unresolved one, are left out of the amount and counted in
-	// lines_other_currency, so a caller can see what was not measured.
+	// lines_other_currency, so a caller can see what was not measured. The currency
+	// limits only the amount: a realization line in any currency makes a shipment
+	// (units_with_shipments, and the shipment days of ListUnitActivity), so a unit
+	// can have shipments and a zero amount. Customer returns are not shipments: a
+	// unit that has only returns in a bucket is not counted in
+	// units_with_shipments, but its returns still reduce its amount.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
 	// (an organization outside the caller's scope), UNIMPLEMENTED (unit
@@ -62,8 +67,9 @@ type CustomerBaseServiceClient interface {
 	// which the unit has a realization document with a line matching the criteria;
 	// the median gap is the median of the differences in whole days between
 	// consecutive shipment days over the history window (empty when the unit has
-	// fewer than two shipment days). Units are those with at least one shipment in
-	// the history window. Same errors as GetActiveUnitCount.
+	// fewer than two shipment days). Units are those with at least one realization
+	// line in the history window, in any currency; returns are not shipments and
+	// do not make a unit appear. Same errors as GetActiveUnitCount.
 	ListUnitActivity(ctx context.Context, in *ListUnitActivityRequest, opts ...grpc.CallOption) (*ListUnitActivityResponse, error)
 }
 
@@ -120,7 +126,12 @@ type CustomerBaseServiceServer interface {
 	// the currency catalog like GetGrossProfit; amounts of different currencies are
 	// never mixed or converted. Lines in any other currency, including an empty or
 	// unresolved one, are left out of the amount and counted in
-	// lines_other_currency, so a caller can see what was not measured.
+	// lines_other_currency, so a caller can see what was not measured. The currency
+	// limits only the amount: a realization line in any currency makes a shipment
+	// (units_with_shipments, and the shipment days of ListUnitActivity), so a unit
+	// can have shipments and a zero amount. Customer returns are not shipments: a
+	// unit that has only returns in a bucket is not counted in
+	// units_with_shipments, but its returns still reduce its amount.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
 	// (an organization outside the caller's scope), UNIMPLEMENTED (unit
@@ -134,8 +145,9 @@ type CustomerBaseServiceServer interface {
 	// which the unit has a realization document with a line matching the criteria;
 	// the median gap is the median of the differences in whole days between
 	// consecutive shipment days over the history window (empty when the unit has
-	// fewer than two shipment days). Units are those with at least one shipment in
-	// the history window. Same errors as GetActiveUnitCount.
+	// fewer than two shipment days). Units are those with at least one realization
+	// line in the history window, in any currency; returns are not shipments and
+	// do not make a unit appear. Same errors as GetActiveUnitCount.
 	ListUnitActivity(context.Context, *ListUnitActivityRequest) (*ListUnitActivityResponse, error)
 	mustEmbedUnimplementedCustomerBaseServiceServer()
 }

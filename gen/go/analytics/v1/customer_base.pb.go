@@ -644,9 +644,11 @@ type ActiveUnitCountRow struct {
 	// Units whose net amount in the bucket (restricted to the dimension value
 	// when split) is above zero and at least the threshold.
 	ActiveUnits int64 `protobuf:"varint,3,opt,name=active_units,json=activeUnits,proto3" json:"active_units,omitempty"`
-	// Units with any shipment line in the bucket, active or not.
+	// Units with at least one realization (sale) line in the bucket, in any
+	// currency, active or not. A customer return alone is not a shipment.
 	UnitsWithShipments int64 `protobuf:"varint,4,opt,name=units_with_shipments,json=unitsWithShipments,proto3" json:"units_with_shipments,omitempty"`
-	// Lines of the bucket left out because they are not in the requested currency.
+	// Sale and return lines of the bucket left out of the amount because they are
+	// not in the requested currency.
 	LinesOtherCurrency int64 `protobuf:"varint,5,opt,name=lines_other_currency,json=linesOtherCurrency,proto3" json:"lines_other_currency,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -858,14 +860,17 @@ type UnitActivityRow struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The counterparty id, or the first id of a merged unit.
 	UnitId string `protobuf:"bytes,1,opt,name=unit_id,json=unitId,proto3" json:"unit_id,omitempty"`
-	// Date of the last shipment document of the unit in the history window (UTC).
+	// Date of the last realization document of the unit in the history window
+	// (UTC), in any currency; returns do not count.
 	LastShipmentDate *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=last_shipment_date,json=lastShipmentDate,proto3" json:"last_shipment_date,omitempty"`
-	// Distinct shipment days in the history window.
+	// Distinct days of the realization documents in the history window, in any
+	// currency; returns do not count.
 	ShipmentDays int32 `protobuf:"varint,3,opt,name=shipment_days,json=shipmentDays,proto3" json:"shipment_days,omitempty"`
 	// Median gap between consecutive shipment days in days (a decimal with at most
 	// one fraction digit); empty with fewer than two shipment days.
 	MedianGapDays string `protobuf:"bytes,4,opt,name=median_gap_days,json=medianGapDays,proto3" json:"median_gap_days,omitempty"`
-	// Net amount of the unit in the amount window (can be zero or negative).
+	// Net amount of the unit in the amount window in the requested currency (can be
+	// zero or negative).
 	Amount string `protobuf:"bytes,5,opt,name=amount,proto3" json:"amount,omitempty"`
 	// Net amount in the amount window is above zero and at least the threshold.
 	Active        bool `protobuf:"varint,6,opt,name=active,proto3" json:"active,omitempty"`
@@ -950,7 +955,8 @@ type ListUnitActivityResponse struct {
 	Rows  []*UnitActivityRow     `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
 	// Empty on the last page.
 	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
-	// Lines left out because they are not in the requested currency.
+	// Sale and return lines of the scanned windows left out of the amount because
+	// they are not in the requested currency.
 	LinesOtherCurrency int64 `protobuf:"varint,3,opt,name=lines_other_currency,json=linesOtherCurrency,proto3" json:"lines_other_currency,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache

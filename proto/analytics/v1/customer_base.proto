@@ -30,7 +30,12 @@ service CustomerBaseService {
   // the currency catalog like GetGrossProfit; amounts of different currencies are
   // never mixed or converted. Lines in any other currency, including an empty or
   // unresolved one, are left out of the amount and counted in
-  // lines_other_currency, so a caller can see what was not measured.
+  // lines_other_currency, so a caller can see what was not measured. The currency
+  // limits only the amount: a realization line in any currency makes a shipment
+  // (units_with_shipments, and the shipment days of ListUnitActivity), so a unit
+  // can have shipments and a zero amount. Customer returns are not shipments: a
+  // unit that has only returns in a bucket is not counted in
+  // units_with_shipments, but its returns still reduce its amount.
   //
   // Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
   // (an organization outside the caller's scope), UNIMPLEMENTED (unit
@@ -45,8 +50,9 @@ service CustomerBaseService {
   // which the unit has a realization document with a line matching the criteria;
   // the median gap is the median of the differences in whole days between
   // consecutive shipment days over the history window (empty when the unit has
-  // fewer than two shipment days). Units are those with at least one shipment in
-  // the history window. Same errors as GetActiveUnitCount.
+  // fewer than two shipment days). Units are those with at least one realization
+  // line in the history window, in any currency; returns are not shipments and
+  // do not make a unit appear. Same errors as GetActiveUnitCount.
   rpc ListUnitActivity(ListUnitActivityRequest) returns (ListUnitActivityResponse);
 }
 
@@ -169,9 +175,11 @@ message ActiveUnitCountRow {
   // Units whose net amount in the bucket (restricted to the dimension value
   // when split) is above zero and at least the threshold.
   int64 active_units = 3;
-  // Units with any shipment line in the bucket, active or not.
+  // Units with at least one realization (sale) line in the bucket, in any
+  // currency, active or not. A customer return alone is not a shipment.
   int64 units_with_shipments = 4;
-  // Lines of the bucket left out because they are not in the requested currency.
+  // Sale and return lines of the bucket left out of the amount because they are
+  // not in the requested currency.
   int64 lines_other_currency = 5;
 }
 
@@ -200,14 +208,17 @@ message ListUnitActivityRequest {
 message UnitActivityRow {
   // The counterparty id, or the first id of a merged unit.
   string unit_id = 1;
-  // Date of the last shipment document of the unit in the history window (UTC).
+  // Date of the last realization document of the unit in the history window
+  // (UTC), in any currency; returns do not count.
   google.protobuf.Timestamp last_shipment_date = 2;
-  // Distinct shipment days in the history window.
+  // Distinct days of the realization documents in the history window, in any
+  // currency; returns do not count.
   int32 shipment_days = 3;
   // Median gap between consecutive shipment days in days (a decimal with at most
   // one fraction digit); empty with fewer than two shipment days.
   string median_gap_days = 4;
-  // Net amount of the unit in the amount window (can be zero or negative).
+  // Net amount of the unit in the amount window in the requested currency (can be
+  // zero or negative).
   string amount = 5;
   // Net amount in the amount window is above zero and at least the threshold.
   bool active = 6;
@@ -217,6 +228,7 @@ message ListUnitActivityResponse {
   repeated UnitActivityRow rows = 1;
   // Empty on the last page.
   string next_page_token = 2;
-  // Lines left out because they are not in the requested currency.
+  // Sale and return lines of the scanned windows left out of the amount because
+  // they are not in the requested currency.
   int64 lines_other_currency = 3;
 }

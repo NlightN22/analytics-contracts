@@ -236,6 +236,8 @@ message ProductPropertyFilter {
   optional double min = 4;
   optional double max = 5;
   optional bool bool_value = 6;
+  // Same as PropertyFilter.and_with_same_property.
+  bool and_with_same_property = 7;
 }
 
 message OrderTurnoverRow {

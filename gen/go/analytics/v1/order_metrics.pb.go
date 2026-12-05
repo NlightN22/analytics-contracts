@@ -593,15 +593,17 @@ func (x *GetOrderTurnoverRequest) GetPropertyFilters() []*ProductPropertyFilter 
 // fields are the same as in PropertyFilter of GetOrderTurnoverBySlices (which
 // cannot be imported here without an import cycle).
 type ProductPropertyFilter struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	PropertyId    string                 `protobuf:"bytes,1,opt,name=property_id,json=propertyId,proto3" json:"property_id,omitempty"`
-	ValueIds      []string               `protobuf:"bytes,2,rep,name=value_ids,json=valueIds,proto3" json:"value_ids,omitempty"`
-	Contains      string                 `protobuf:"bytes,3,opt,name=contains,proto3" json:"contains,omitempty"`
-	Min           *float64               `protobuf:"fixed64,4,opt,name=min,proto3,oneof" json:"min,omitempty"`
-	Max           *float64               `protobuf:"fixed64,5,opt,name=max,proto3,oneof" json:"max,omitempty"`
-	BoolValue     *bool                  `protobuf:"varint,6,opt,name=bool_value,json=boolValue,proto3,oneof" json:"bool_value,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	PropertyId string                 `protobuf:"bytes,1,opt,name=property_id,json=propertyId,proto3" json:"property_id,omitempty"`
+	ValueIds   []string               `protobuf:"bytes,2,rep,name=value_ids,json=valueIds,proto3" json:"value_ids,omitempty"`
+	Contains   string                 `protobuf:"bytes,3,opt,name=contains,proto3" json:"contains,omitempty"`
+	Min        *float64               `protobuf:"fixed64,4,opt,name=min,proto3,oneof" json:"min,omitempty"`
+	Max        *float64               `protobuf:"fixed64,5,opt,name=max,proto3,oneof" json:"max,omitempty"`
+	BoolValue  *bool                  `protobuf:"varint,6,opt,name=bool_value,json=boolValue,proto3,oneof" json:"bool_value,omitempty"`
+	// Same as PropertyFilter.and_with_same_property.
+	AndWithSameProperty bool `protobuf:"varint,7,opt,name=and_with_same_property,json=andWithSameProperty,proto3" json:"and_with_same_property,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ProductPropertyFilter) Reset() {
@@ -672,6 +674,13 @@ func (x *ProductPropertyFilter) GetMax() float64 {
 func (x *ProductPropertyFilter) GetBoolValue() bool {
 	if x != nil && x.BoolValue != nil {
 		return *x.BoolValue
+	}
+	return false
+}
+
+func (x *ProductPropertyFilter) GetAndWithSameProperty() bool {
+	if x != nil {
+		return x.AndWithSameProperty
 	}
 	return false
 }
@@ -1079,7 +1088,7 @@ const file_analytics_v1_order_metrics_proto_rawDesc = "" +
 	"\x18exclude_shipment_schemes\x18\x1c \x03(\tR\x16excludeShipmentSchemes\x12%\n" +
 	"\x0eorder_statuses\x18\x1d \x03(\tR\rorderStatuses\x124\n" +
 	"\x16exclude_order_statuses\x18\x1e \x03(\tR\x14excludeOrderStatuses\x12N\n" +
-	"\x10property_filters\x18\x1f \x03(\v2#.analytics.v1.ProductPropertyFilterR\x0fpropertyFilters\"\xe2\x01\n" +
+	"\x10property_filters\x18\x1f \x03(\v2#.analytics.v1.ProductPropertyFilterR\x0fpropertyFilters\"\x97\x02\n" +
 	"\x15ProductPropertyFilter\x12\x1f\n" +
 	"\vproperty_id\x18\x01 \x01(\tR\n" +
 	"propertyId\x12\x1b\n" +
@@ -1088,7 +1097,8 @@ const file_analytics_v1_order_metrics_proto_rawDesc = "" +
 	"\x03min\x18\x04 \x01(\x01H\x00R\x03min\x88\x01\x01\x12\x15\n" +
 	"\x03max\x18\x05 \x01(\x01H\x01R\x03max\x88\x01\x01\x12\"\n" +
 	"\n" +
-	"bool_value\x18\x06 \x01(\bH\x02R\tboolValue\x88\x01\x01B\x06\n" +
+	"bool_value\x18\x06 \x01(\bH\x02R\tboolValue\x88\x01\x01\x123\n" +
+	"\x16and_with_same_property\x18\a \x01(\bR\x13andWithSamePropertyB\x06\n" +
 	"\x04_minB\x06\n" +
 	"\x04_maxB\r\n" +
 	"\v_bool_value\"\xe7\x03\n" +

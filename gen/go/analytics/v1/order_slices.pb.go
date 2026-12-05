@@ -97,8 +97,9 @@ type ProductCondition struct {
 	ManufacturerGroupIds []string               `protobuf:"bytes,3,rep,name=manufacturer_group_ids,json=manufacturerGroupIds,proto3" json:"manufacturer_group_ids,omitempty"`
 	ProductCategoryIds   []string               `protobuf:"bytes,4,rep,name=product_category_ids,json=productCategoryIds,proto3" json:"product_category_ids,omitempty"`
 	// Product property conditions: entries with the same property_id are ORed
-	// (whatever their kinds), entries of different properties are ANDed, and the
-	// result is ANDed with the other lists. At most 50 entries (INVALID_ARGUMENT
+	// (whatever their kinds) unless an entry sets and_with_same_property, entries
+	// of different properties are ANDed, and the result is ANDed with the other
+	// lists. At most 50 entries (INVALID_ARGUMENT
 	// above); each value_ids list has at most 10000 ids and the value ids count
 	// toward the 50000 ids of the request (RESOURCE_EXHAUSTED). A product
 	// matches an entry when one of its values of that property satisfies it (see
@@ -187,17 +188,28 @@ func (x *ProductCondition) GetPropertyFilters() []*PropertyFilter {
 // A kind matches only values of its own kind. Only text values up to 100
 // characters are stored; contains never matches a longer one. New condition kinds are added later as new
 // fields of this message.
+//
+// Combination of the entries of ONE property (the same property_id): by default
+// they are ORed. An entry with and_with_same_property set is not part of that OR
+// but a condition of its own that must hold as well: the entries without the
+// flag form one OR group (if there are any) and every flagged entry is one more
+// group, all groups of the property are ANDed. A product with a multi-valued
+// property is "having value A and value B" with two entries (the second flagged),
+// or with both flagged. Entries of different properties stay ANDed.
 type PropertyFilter struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The id of the property (1C property id); required.
-	PropertyId    string   `protobuf:"bytes,1,opt,name=property_id,json=propertyId,proto3" json:"property_id,omitempty"`
-	ValueIds      []string `protobuf:"bytes,2,rep,name=value_ids,json=valueIds,proto3" json:"value_ids,omitempty"`
-	Contains      string   `protobuf:"bytes,3,opt,name=contains,proto3" json:"contains,omitempty"`
-	Min           *float64 `protobuf:"fixed64,4,opt,name=min,proto3,oneof" json:"min,omitempty"`
-	Max           *float64 `protobuf:"fixed64,5,opt,name=max,proto3,oneof" json:"max,omitempty"`
-	BoolValue     *bool    `protobuf:"varint,6,opt,name=bool_value,json=boolValue,proto3,oneof" json:"bool_value,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	PropertyId string   `protobuf:"bytes,1,opt,name=property_id,json=propertyId,proto3" json:"property_id,omitempty"`
+	ValueIds   []string `protobuf:"bytes,2,rep,name=value_ids,json=valueIds,proto3" json:"value_ids,omitempty"`
+	Contains   string   `protobuf:"bytes,3,opt,name=contains,proto3" json:"contains,omitempty"`
+	Min        *float64 `protobuf:"fixed64,4,opt,name=min,proto3,oneof" json:"min,omitempty"`
+	Max        *float64 `protobuf:"fixed64,5,opt,name=max,proto3,oneof" json:"max,omitempty"`
+	BoolValue  *bool    `protobuf:"varint,6,opt,name=bool_value,json=boolValue,proto3,oneof" json:"bool_value,omitempty"`
+	// true: this entry is ANDed with the other entries of the same property
+	// instead of ORed, see above. Default false keeps the old behavior.
+	AndWithSameProperty bool `protobuf:"varint,7,opt,name=and_with_same_property,json=andWithSameProperty,proto3" json:"and_with_same_property,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *PropertyFilter) Reset() {
@@ -272,14 +284,22 @@ func (x *PropertyFilter) GetBoolValue() bool {
 	return false
 }
 
+func (x *PropertyFilter) GetAndWithSameProperty() bool {
+	if x != nil {
+		return x.AndWithSameProperty
+	}
+	return false
+}
+
 type TurnoverSlice struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Echoed in every result row; required, unique in the request, at most 128
 	// characters (runes).
 	SliceId string `protobuf:"bytes,1,opt,name=slice_id,json=sliceId,proto3" json:"slice_id,omitempty"`
-	// The customers of the slice: the listed ids and/or the members of the listed
-	// counterparty groups (subtree). Combined by AND when both are given. At least
-	// one of them is required.
+	// The customers of the slice: the listed ids, the members of the listed
+	// counterparty groups (subtree) and the counterparties whose MAIN manager is
+	// one of counterparty_manager_ids. The lists given are combined by AND. At
+	// least one of the three is required.
 	CustomerIds      []string `protobuf:"bytes,2,rep,name=customer_ids,json=customerIds,proto3" json:"customer_ids,omitempty"`
 	CustomerGroupIds []string `protobuf:"bytes,3,rep,name=customer_group_ids,json=customerGroupIds,proto3" json:"customer_group_ids,omitempty"`
 	// Empty condition: all lines of the customers.
@@ -308,8 +328,17 @@ type TurnoverSlice struct {
 	// customers minus the excluded ones.
 	IncludeConditions []*ProductCondition `protobuf:"bytes,8,rep,name=include_conditions,json=includeConditions,proto3" json:"include_conditions,omitempty"`
 	ExcludeConditions []*ProductCondition `protobuf:"bytes,9,rep,name=exclude_conditions,json=excludeConditions,proto3" json:"exclude_conditions,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Ids of managers: the slice takes the counterparties whose main manager is
+	// any of them (a department line is the list of its managers; a counterparty
+	// with other, non-main managers only is not taken; a counterparty without a
+	// known main manager or a deleted one is never taken). It is a customer
+	// selector like customer_ids: it works with both bases, with condition,
+	// include_conditions, exclude_conditions and the validity dates, and AND
+	// with customer_ids and customer_group_ids. At most 10000 ids, counted toward
+	// the 50000 ids of the request like customer_ids (RESOURCE_EXHAUSTED).
+	CounterpartyManagerIds []string `protobuf:"bytes,10,rep,name=counterparty_manager_ids,json=counterpartyManagerIds,proto3" json:"counterparty_manager_ids,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *TurnoverSlice) Reset() {
@@ -401,6 +430,13 @@ func (x *TurnoverSlice) GetIncludeConditions() []*ProductCondition {
 func (x *TurnoverSlice) GetExcludeConditions() []*ProductCondition {
 	if x != nil {
 		return x.ExcludeConditions
+	}
+	return nil
+}
+
+func (x *TurnoverSlice) GetCounterpartyManagerIds() []string {
+	if x != nil {
+		return x.CounterpartyManagerIds
 	}
 	return nil
 }
@@ -662,7 +698,7 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"\x10manufacturer_ids\x18\x02 \x03(\tR\x0fmanufacturerIds\x124\n" +
 	"\x16manufacturer_group_ids\x18\x03 \x03(\tR\x14manufacturerGroupIds\x120\n" +
 	"\x14product_category_ids\x18\x04 \x03(\tR\x12productCategoryIds\x12G\n" +
-	"\x10property_filters\x18\x05 \x03(\v2\x1c.analytics.v1.PropertyFilterR\x0fpropertyFilters\"\xdb\x01\n" +
+	"\x10property_filters\x18\x05 \x03(\v2\x1c.analytics.v1.PropertyFilterR\x0fpropertyFilters\"\x90\x02\n" +
 	"\x0ePropertyFilter\x12\x1f\n" +
 	"\vproperty_id\x18\x01 \x01(\tR\n" +
 	"propertyId\x12\x1b\n" +
@@ -671,10 +707,11 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"\x03min\x18\x04 \x01(\x01H\x00R\x03min\x88\x01\x01\x12\x15\n" +
 	"\x03max\x18\x05 \x01(\x01H\x01R\x03max\x88\x01\x01\x12\"\n" +
 	"\n" +
-	"bool_value\x18\x06 \x01(\bH\x02R\tboolValue\x88\x01\x01B\x06\n" +
+	"bool_value\x18\x06 \x01(\bH\x02R\tboolValue\x88\x01\x01\x123\n" +
+	"\x16and_with_same_property\x18\a \x01(\bR\x13andWithSamePropertyB\x06\n" +
 	"\x04_minB\x06\n" +
 	"\x04_maxB\r\n" +
-	"\v_bool_value\"\xf4\x03\n" +
+	"\v_bool_value\"\xae\x04\n" +
 	"\rTurnoverSlice\x12\x19\n" +
 	"\bslice_id\x18\x01 \x01(\tR\asliceId\x12!\n" +
 	"\fcustomer_ids\x18\x02 \x03(\tR\vcustomerIds\x12,\n" +
@@ -685,7 +722,9 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"valid_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tvalidFrom\x125\n" +
 	"\bvalid_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\avalidTo\x12M\n" +
 	"\x12include_conditions\x18\b \x03(\v2\x1e.analytics.v1.ProductConditionR\x11includeConditions\x12M\n" +
-	"\x12exclude_conditions\x18\t \x03(\v2\x1e.analytics.v1.ProductConditionR\x11excludeConditions\"\xec\x02\n" +
+	"\x12exclude_conditions\x18\t \x03(\v2\x1e.analytics.v1.ProductConditionR\x11excludeConditions\x128\n" +
+	"\x18counterparty_manager_ids\x18\n" +
+	" \x03(\tR\x16counterpartyManagerIds\"\xec\x02\n" +
 	"\x1fGetOrderTurnoverBySlicesRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12;\n" +

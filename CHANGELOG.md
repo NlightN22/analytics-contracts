@@ -4,6 +4,9 @@ Versions are the git tags of this repository (`go list -m -versions github.com/N
 
 Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
+## v0.17.0 (2026-12-05) additive
+TurnoverSlice.counterparty_any_manager_ids (customer selector by ANY manager the ERP lists on the counterparty, main or not; ANDed with customer_ids, customer_group_ids and counterparty_manager_ids; both bases; same id budget).
+
 ## v0.14.1 (2026-12-05) additive
 TurnoverSlice.include_conditions and exclude_conditions (any-of and none-of product conditions per slice); GetOrderTurnoverBySlicesRequest.basis (OrderSliceBasis: ORDERS by default, SALES counts realization lines net of returns); GetOrderTurnoverRequest.property_filters (ProductPropertyFilter); GetGrossProfitRequest product_ids, exclude_product_ids and property_filters; GetSalesTurnoverRequest product_ids, exclude_product_ids and property_filters (line-based figures).
 

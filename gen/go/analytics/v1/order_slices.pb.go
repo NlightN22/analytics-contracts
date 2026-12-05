@@ -297,9 +297,10 @@ type TurnoverSlice struct {
 	// characters (runes).
 	SliceId string `protobuf:"bytes,1,opt,name=slice_id,json=sliceId,proto3" json:"slice_id,omitempty"`
 	// The customers of the slice: the listed ids, the members of the listed
-	// counterparty groups (subtree) and the counterparties whose MAIN manager is
-	// one of counterparty_manager_ids. The lists given are combined by AND. At
-	// least one of the three is required.
+	// counterparty groups (subtree), the counterparties whose MAIN manager is
+	// one of counterparty_manager_ids and the counterparties that list one of
+	// counterparty_any_manager_ids. The lists given are combined by AND. At least
+	// one of the four is required.
 	CustomerIds      []string `protobuf:"bytes,2,rep,name=customer_ids,json=customerIds,proto3" json:"customer_ids,omitempty"`
 	CustomerGroupIds []string `protobuf:"bytes,3,rep,name=customer_group_ids,json=customerGroupIds,proto3" json:"customer_group_ids,omitempty"`
 	// Empty condition: all lines of the customers.
@@ -337,8 +338,18 @@ type TurnoverSlice struct {
 	// with customer_ids and customer_group_ids. At most 10000 ids, counted toward
 	// the 50000 ids of the request like customer_ids (RESOURCE_EXHAUSTED).
 	CounterpartyManagerIds []string `protobuf:"bytes,10,rep,name=counterparty_manager_ids,json=counterpartyManagerIds,proto3" json:"counterparty_manager_ids,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Ids of managers: the slice takes the counterparties that list any of them
+	// as a manager, the main one or any other the ERP lists on the counterparty
+	// (the semantics of GetOrderTurnover with main_manager_only=false). A deleted
+	// counterparty or one without a known manager is never taken. It is a
+	// customer selector like counterparty_manager_ids and combines with it, with
+	// customer_ids and with customer_group_ids by AND; the rules for both bases,
+	// conditions, validity dates and the id budget (10000 per slice, within the
+	// 50000 of the request, RESOURCE_EXHAUSTED) are the same. An empty id is
+	// INVALID_ARGUMENT. Satisfies the "at least one selector" rule.
+	CounterpartyAnyManagerIds []string `protobuf:"bytes,11,rep,name=counterparty_any_manager_ids,json=counterpartyAnyManagerIds,proto3" json:"counterparty_any_manager_ids,omitempty"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *TurnoverSlice) Reset() {
@@ -437,6 +448,13 @@ func (x *TurnoverSlice) GetExcludeConditions() []*ProductCondition {
 func (x *TurnoverSlice) GetCounterpartyManagerIds() []string {
 	if x != nil {
 		return x.CounterpartyManagerIds
+	}
+	return nil
+}
+
+func (x *TurnoverSlice) GetCounterpartyAnyManagerIds() []string {
+	if x != nil {
+		return x.CounterpartyAnyManagerIds
 	}
 	return nil
 }
@@ -711,7 +729,7 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"\x16and_with_same_property\x18\a \x01(\bR\x13andWithSamePropertyB\x06\n" +
 	"\x04_minB\x06\n" +
 	"\x04_maxB\r\n" +
-	"\v_bool_value\"\xae\x04\n" +
+	"\v_bool_value\"\xef\x04\n" +
 	"\rTurnoverSlice\x12\x19\n" +
 	"\bslice_id\x18\x01 \x01(\tR\asliceId\x12!\n" +
 	"\fcustomer_ids\x18\x02 \x03(\tR\vcustomerIds\x12,\n" +
@@ -724,7 +742,8 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"\x12include_conditions\x18\b \x03(\v2\x1e.analytics.v1.ProductConditionR\x11includeConditions\x12M\n" +
 	"\x12exclude_conditions\x18\t \x03(\v2\x1e.analytics.v1.ProductConditionR\x11excludeConditions\x128\n" +
 	"\x18counterparty_manager_ids\x18\n" +
-	" \x03(\tR\x16counterpartyManagerIds\"\xec\x02\n" +
+	" \x03(\tR\x16counterpartyManagerIds\x12?\n" +
+	"\x1ccounterparty_any_manager_ids\x18\v \x03(\tR\x19counterpartyAnyManagerIds\"\xec\x02\n" +
 	"\x1fGetOrderTurnoverBySlicesRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12;\n" +

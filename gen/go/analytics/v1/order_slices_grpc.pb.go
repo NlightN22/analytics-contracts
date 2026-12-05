@@ -51,7 +51,8 @@ type OrderSliceMetricsServiceClient interface {
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT, PERMISSION_DENIED (an organization
 	// outside the caller's scope), RESOURCE_EXHAUSTED (too many slices or ids, more
 	// than 5000 result rows or a query too heavy; with basis SALES also more than
-	// 3 million matching lines in the period or too many overlapping slices), ABORTED (the orders changed while
+	// 3 million matching lines in the period or too many overlapping slices: more than 8 million (slice, document)
+	// pairs; a slow overlapping call can end with DEADLINE_EXCEEDED instead), ABORTED (the orders changed while
 	// the complement of a slice was calculated: retry), DEADLINE_EXCEEDED,
 	// CANCELLED, INTERNAL.
 	GetOrderTurnoverBySlices(ctx context.Context, in *GetOrderTurnoverBySlicesRequest, opts ...grpc.CallOption) (*GetOrderTurnoverBySlicesResponse, error)
@@ -104,7 +105,8 @@ type OrderSliceMetricsServiceServer interface {
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT, PERMISSION_DENIED (an organization
 	// outside the caller's scope), RESOURCE_EXHAUSTED (too many slices or ids, more
 	// than 5000 result rows or a query too heavy; with basis SALES also more than
-	// 3 million matching lines in the period or too many overlapping slices), ABORTED (the orders changed while
+	// 3 million matching lines in the period or too many overlapping slices: more than 8 million (slice, document)
+	// pairs; a slow overlapping call can end with DEADLINE_EXCEEDED instead), ABORTED (the orders changed while
 	// the complement of a slice was calculated: retry), DEADLINE_EXCEEDED,
 	// CANCELLED, INTERNAL.
 	GetOrderTurnoverBySlices(context.Context, *GetOrderTurnoverBySlicesRequest) (*GetOrderTurnoverBySlicesResponse, error)

@@ -388,7 +388,7 @@ type ActivityCriteria struct {
 	// "USD"). Empty means the management currency, the rouble.
 	Currency string `protobuf:"bytes,7,opt,name=currency,proto3" json:"currency,omitempty"`
 	// Include filters, combined by AND, at most 1000 values each, except
-	// counterparty_ids: at most 50000.
+	// counterparty_ids: at most 50000 (together with the unit ids of unit_sets).
 	CounterpartyIds []string `protobuf:"bytes,8,rep,name=counterparty_ids,json=counterpartyIds,proto3" json:"counterparty_ids,omitempty"`
 	// Counterparty groups expanded at query time as in GetSalesTurnoverRequest.
 	CounterpartyGroupIds []string `protobuf:"bytes,9,rep,name=counterparty_group_ids,json=counterpartyGroupIds,proto3" json:"counterparty_group_ids,omitempty"`
@@ -732,7 +732,8 @@ type GetActiveUnitCountRequest struct {
 	SplitDimension ActivitySplit `protobuf:"varint,3,opt,name=split_dimension,json=splitDimension,proto3,enum=analytics.v1.ActivitySplit" json:"split_dimension,omitempty"`
 	// Optional: count the units of every set separately, per period and dimension
 	// value, with distinct units per set. A unit counts in a set with all its
-	// shipments of the bucket. At most 1000 sets and 50000 unit ids in all.
+	// shipments of the bucket. At most 1000 sets; the unit ids of all sets and
+	// criteria.counterparty_ids together are at most 50000.
 	// criteria.counterparty_ids stays a filter of the lines and is combined with
 	// the sets by AND. Empty: one total over the units of the criteria, set_id
 	// empty.

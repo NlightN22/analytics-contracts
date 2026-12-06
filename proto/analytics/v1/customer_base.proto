@@ -153,7 +153,7 @@ message ActivityCriteria {
   string currency = 7;
 
   // Include filters, combined by AND, at most 1000 values each, except
-  // counterparty_ids: at most 50000.
+  // counterparty_ids: at most 50000 (together with the unit ids of unit_sets).
   repeated string counterparty_ids = 8;
   // Counterparty groups expanded at query time as in GetSalesTurnoverRequest.
   repeated string counterparty_group_ids = 9;
@@ -210,7 +210,8 @@ message GetActiveUnitCountRequest {
   ActivitySplit split_dimension = 3;
   // Optional: count the units of every set separately, per period and dimension
   // value, with distinct units per set. A unit counts in a set with all its
-  // shipments of the bucket. At most 1000 sets and 50000 unit ids in all.
+  // shipments of the bucket. At most 1000 sets; the unit ids of all sets and
+  // criteria.counterparty_ids together are at most 50000.
   // criteria.counterparty_ids stays a filter of the lines and is combined with
   // the sets by AND. Empty: one total over the units of the criteria, set_id
   // empty.

@@ -4,6 +4,9 @@ Versions are the git tags of this repository (`go list -m -versions github.com/N
 
 Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
+## v0.18.0 (2026-12-06) additive
+CustomerBaseService: GetActiveUnitCountRequest.unit_sets (UnitSet: several unit sets per call, distinct units per set and period, ActiveUnitCountRow.set_id), ActivityCriteria.product_ids and exclude_product_ids, counterparty_ids up to 50000; ListUnitActivityRequest as_of, states, fading_gaps, lost_gaps, lost_days, new_max_shipments, new_window_days, min_gap_days; UnitActivityRow first_shipment_date, state (UnitState), days_since_last, gaps_since_last; ListUnitActivityResponse.state_counts (UnitStateCount); UnitSort GAPS_SINCE_LAST_DESC, MEDIAN_GAP_DESC, FIRST_SHIPMENT_DESC.
+
 ## v0.17.0 (2026-12-05) additive
 TurnoverSlice.counterparty_any_manager_ids (customer selector by ANY manager the ERP lists on the counterparty, main or not; ANDed with customer_ids, customer_group_ids and counterparty_manager_ids; both bases; same id budget).
 

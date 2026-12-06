@@ -198,6 +198,13 @@ const (
 	UnitSort_UNIT_SORT_LAST_SHIPMENT_DESC UnitSort = 2
 	UnitSort_UNIT_SORT_AMOUNT_DESC        UnitSort = 3
 	UnitSort_UNIT_SORT_SHIPMENT_DAYS_DESC UnitSort = 4
+	// Largest days_since_last divided by the median gap first; units without a
+	// median gap come last.
+	UnitSort_UNIT_SORT_GAPS_SINCE_LAST_DESC UnitSort = 5
+	// Largest median gap first; units without a median gap come last.
+	UnitSort_UNIT_SORT_MEDIAN_GAP_DESC UnitSort = 6
+	// The newest first shipment first.
+	UnitSort_UNIT_SORT_FIRST_SHIPMENT_DESC UnitSort = 7
 )
 
 // Enum value maps for UnitSort.
@@ -208,13 +215,19 @@ var (
 		2: "UNIT_SORT_LAST_SHIPMENT_DESC",
 		3: "UNIT_SORT_AMOUNT_DESC",
 		4: "UNIT_SORT_SHIPMENT_DAYS_DESC",
+		5: "UNIT_SORT_GAPS_SINCE_LAST_DESC",
+		6: "UNIT_SORT_MEDIAN_GAP_DESC",
+		7: "UNIT_SORT_FIRST_SHIPMENT_DESC",
 	}
 	UnitSort_value = map[string]int32{
-		"UNIT_SORT_UNSPECIFIED":        0,
-		"UNIT_SORT_LAST_SHIPMENT_ASC":  1,
-		"UNIT_SORT_LAST_SHIPMENT_DESC": 2,
-		"UNIT_SORT_AMOUNT_DESC":        3,
-		"UNIT_SORT_SHIPMENT_DAYS_DESC": 4,
+		"UNIT_SORT_UNSPECIFIED":          0,
+		"UNIT_SORT_LAST_SHIPMENT_ASC":    1,
+		"UNIT_SORT_LAST_SHIPMENT_DESC":   2,
+		"UNIT_SORT_AMOUNT_DESC":          3,
+		"UNIT_SORT_SHIPMENT_DAYS_DESC":   4,
+		"UNIT_SORT_GAPS_SINCE_LAST_DESC": 5,
+		"UNIT_SORT_MEDIAN_GAP_DESC":      6,
+		"UNIT_SORT_FIRST_SHIPMENT_DESC":  7,
 	}
 )
 
@@ -243,6 +256,68 @@ func (x UnitSort) Number() protoreflect.EnumNumber {
 // Deprecated: Use UnitSort.Descriptor instead.
 func (UnitSort) EnumDescriptor() ([]byte, []int) {
 	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{3}
+}
+
+type UnitState int32
+
+const (
+	UnitState_UNIT_STATE_UNSPECIFIED UnitState = 0
+	// Silent for at most fading_gaps median gaps.
+	UnitState_UNIT_STATE_ACTIVE UnitState = 1
+	// Silent for more than fading_gaps and at most lost_gaps median gaps.
+	UnitState_UNIT_STATE_FADING UnitState = 2
+	// Silent for more than lost_gaps median gaps or more than lost_days days; also
+	// a unit with fewer than new_max_shipments shipment days whose last shipment is
+	// older than new_window_days.
+	UnitState_UNIT_STATE_LOST UnitState = 3
+	// Fewer than new_max_shipments shipment days and the last shipment within
+	// new_window_days: the gap statistics are not reliable yet.
+	UnitState_UNIT_STATE_NEW UnitState = 4
+)
+
+// Enum value maps for UnitState.
+var (
+	UnitState_name = map[int32]string{
+		0: "UNIT_STATE_UNSPECIFIED",
+		1: "UNIT_STATE_ACTIVE",
+		2: "UNIT_STATE_FADING",
+		3: "UNIT_STATE_LOST",
+		4: "UNIT_STATE_NEW",
+	}
+	UnitState_value = map[string]int32{
+		"UNIT_STATE_UNSPECIFIED": 0,
+		"UNIT_STATE_ACTIVE":      1,
+		"UNIT_STATE_FADING":      2,
+		"UNIT_STATE_LOST":        3,
+		"UNIT_STATE_NEW":         4,
+	}
+)
+
+func (x UnitState) Enum() *UnitState {
+	p := new(UnitState)
+	*p = x
+	return p
+}
+
+func (x UnitState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UnitState) Descriptor() protoreflect.EnumDescriptor {
+	return file_analytics_v1_customer_base_proto_enumTypes[4].Descriptor()
+}
+
+func (UnitState) Type() protoreflect.EnumType {
+	return &file_analytics_v1_customer_base_proto_enumTypes[4]
+}
+
+func (x UnitState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UnitState.Descriptor instead.
+func (UnitState) EnumDescriptor() ([]byte, []int) {
+	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{4}
 }
 
 // Counterparties counted as one unit (for example a customer who buys to one
@@ -312,7 +387,8 @@ type ActivityCriteria struct {
 	// The currency the amount is measured in: the catalog code ("643", "RUB",
 	// "USD"). Empty means the management currency, the rouble.
 	Currency string `protobuf:"bytes,7,opt,name=currency,proto3" json:"currency,omitempty"`
-	// Include filters, combined by AND, at most 1000 values each.
+	// Include filters, combined by AND, at most 1000 values each, except
+	// counterparty_ids: at most 50000.
 	CounterpartyIds []string `protobuf:"bytes,8,rep,name=counterparty_ids,json=counterpartyIds,proto3" json:"counterparty_ids,omitempty"`
 	// Counterparty groups expanded at query time as in GetSalesTurnoverRequest.
 	CounterpartyGroupIds []string `protobuf:"bytes,9,rep,name=counterparty_group_ids,json=counterpartyGroupIds,proto3" json:"counterparty_group_ids,omitempty"`
@@ -343,9 +419,13 @@ type ActivityCriteria struct {
 	ExcludeManufacturerGroupIds   []string `protobuf:"bytes,26,rep,name=exclude_manufacturer_group_ids,json=excludeManufacturerGroupIds,proto3" json:"exclude_manufacturer_group_ids,omitempty"`
 	ExcludeProductCategoryIds     []string `protobuf:"bytes,27,rep,name=exclude_product_category_ids,json=excludeProductCategoryIds,proto3" json:"exclude_product_category_ids,omitempty"`
 	// Counterparties counted as one unit, at most 200 entries and 1000 ids in all.
-	MergedUnits   []*MergedUnit `protobuf:"bytes,28,rep,name=merged_units,json=mergedUnits,proto3" json:"merged_units,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	MergedUnits []*MergedUnit `protobuf:"bytes,28,rep,name=merged_units,json=mergedUnits,proto3" json:"merged_units,omitempty"`
+	// Product include and exclude lists on the lines, at most 1000 values each,
+	// with the semantics of the same lists of GetGrossProfitRequest.
+	ProductIds        []string `protobuf:"bytes,29,rep,name=product_ids,json=productIds,proto3" json:"product_ids,omitempty"`
+	ExcludeProductIds []string `protobuf:"bytes,30,rep,name=exclude_product_ids,json=excludeProductIds,proto3" json:"exclude_product_ids,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ActivityCriteria) Reset() {
@@ -574,19 +654,96 @@ func (x *ActivityCriteria) GetMergedUnits() []*MergedUnit {
 	return nil
 }
 
+func (x *ActivityCriteria) GetProductIds() []string {
+	if x != nil {
+		return x.ProductIds
+	}
+	return nil
+}
+
+func (x *ActivityCriteria) GetExcludeProductIds() []string {
+	if x != nil {
+		return x.ExcludeProductIds
+	}
+	return nil
+}
+
+// A named set of units counted separately in one call.
+type UnitSet struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required, unique in the request, at most 100 characters.
+	SetId string `protobuf:"bytes,1,opt,name=set_id,json=setId,proto3" json:"set_id,omitempty"`
+	// The units of the set: counterparty ids, or the first id of a merged unit.
+	// A unit may belong to several sets; duplicates inside a set are ignored.
+	UnitIds       []string `protobuf:"bytes,2,rep,name=unit_ids,json=unitIds,proto3" json:"unit_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnitSet) Reset() {
+	*x = UnitSet{}
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnitSet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnitSet) ProtoMessage() {}
+
+func (x *UnitSet) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnitSet.ProtoReflect.Descriptor instead.
+func (*UnitSet) Descriptor() ([]byte, []int) {
+	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *UnitSet) GetSetId() string {
+	if x != nil {
+		return x.SetId
+	}
+	return ""
+}
+
+func (x *UnitSet) GetUnitIds() []string {
+	if x != nil {
+		return x.UnitIds
+	}
+	return nil
+}
+
 type GetActiveUnitCountRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Criteria *ActivityCriteria      `protobuf:"bytes,1,opt,name=criteria,proto3" json:"criteria,omitempty"`
 	// Required: UNSPECIFIED is rejected, use NONE for a single total.
 	Granularity    Granularity   `protobuf:"varint,2,opt,name=granularity,proto3,enum=analytics.v1.Granularity" json:"granularity,omitempty"`
 	SplitDimension ActivitySplit `protobuf:"varint,3,opt,name=split_dimension,json=splitDimension,proto3,enum=analytics.v1.ActivitySplit" json:"split_dimension,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Optional: count the units of every set separately, per period and dimension
+	// value, with distinct units per set. A unit counts in a set with all its
+	// shipments of the bucket. At most 1000 sets and 50000 unit ids in all.
+	// criteria.counterparty_ids stays a filter of the lines and is combined with
+	// the sets by AND. Empty: one total over the units of the criteria, set_id
+	// empty.
+	UnitSets      []*UnitSet `protobuf:"bytes,4,rep,name=unit_sets,json=unitSets,proto3" json:"unit_sets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetActiveUnitCountRequest) Reset() {
 	*x = GetActiveUnitCountRequest{}
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[2]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -598,7 +755,7 @@ func (x *GetActiveUnitCountRequest) String() string {
 func (*GetActiveUnitCountRequest) ProtoMessage() {}
 
 func (x *GetActiveUnitCountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[2]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -611,7 +768,7 @@ func (x *GetActiveUnitCountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActiveUnitCountRequest.ProtoReflect.Descriptor instead.
 func (*GetActiveUnitCountRequest) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{2}
+	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetActiveUnitCountRequest) GetCriteria() *ActivityCriteria {
@@ -635,6 +792,13 @@ func (x *GetActiveUnitCountRequest) GetSplitDimension() ActivitySplit {
 	return ActivitySplit_ACTIVITY_SPLIT_UNSPECIFIED
 }
 
+func (x *GetActiveUnitCountRequest) GetUnitSets() []*UnitSet {
+	if x != nil {
+		return x.UnitSets
+	}
+	return nil
+}
+
 type ActiveUnitCountRow struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Start of the bucket (UTC); unset when the granularity is NONE.
@@ -650,13 +814,17 @@ type ActiveUnitCountRow struct {
 	// Sale and return lines of the bucket left out of the amount because they are
 	// not in the requested currency.
 	LinesOtherCurrency int64 `protobuf:"varint,5,opt,name=lines_other_currency,json=linesOtherCurrency,proto3" json:"lines_other_currency,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// The set of the row; empty when the request has no unit_sets. Sets without
+	// any line in the period still get a row only when at least one of their units
+	// has a line in the bucket.
+	SetId         string `protobuf:"bytes,6,opt,name=set_id,json=setId,proto3" json:"set_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ActiveUnitCountRow) Reset() {
 	*x = ActiveUnitCountRow{}
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[3]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -668,7 +836,7 @@ func (x *ActiveUnitCountRow) String() string {
 func (*ActiveUnitCountRow) ProtoMessage() {}
 
 func (x *ActiveUnitCountRow) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[3]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -681,7 +849,7 @@ func (x *ActiveUnitCountRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActiveUnitCountRow.ProtoReflect.Descriptor instead.
 func (*ActiveUnitCountRow) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{3}
+	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ActiveUnitCountRow) GetPeriodStart() *timestamppb.Timestamp {
@@ -719,6 +887,13 @@ func (x *ActiveUnitCountRow) GetLinesOtherCurrency() int64 {
 	return 0
 }
 
+func (x *ActiveUnitCountRow) GetSetId() string {
+	if x != nil {
+		return x.SetId
+	}
+	return ""
+}
+
 type GetActiveUnitCountResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Rows          []*ActiveUnitCountRow  `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
@@ -728,7 +903,7 @@ type GetActiveUnitCountResponse struct {
 
 func (x *GetActiveUnitCountResponse) Reset() {
 	*x = GetActiveUnitCountResponse{}
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[4]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -740,7 +915,7 @@ func (x *GetActiveUnitCountResponse) String() string {
 func (*GetActiveUnitCountResponse) ProtoMessage() {}
 
 func (x *GetActiveUnitCountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[4]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -753,7 +928,7 @@ func (x *GetActiveUnitCountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActiveUnitCountResponse.ProtoReflect.Descriptor instead.
 func (*GetActiveUnitCountResponse) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{4}
+	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetActiveUnitCountResponse) GetRows() []*ActiveUnitCountRow {
@@ -779,14 +954,35 @@ type ListUnitActivityRequest struct {
 	PageToken string `protobuf:"bytes,5,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	// true: only units active in the amount window (net amount above zero and at
 	// least the threshold); false: every unit with a shipment in the history.
-	OnlyActive    bool `protobuf:"varint,6,opt,name=only_active,json=onlyActive,proto3" json:"only_active,omitempty"`
+	OnlyActive bool `protobuf:"varint,6,opt,name=only_active,json=onlyActive,proto3" json:"only_active,omitempty"`
+	// The day the states are evaluated on; shipments after it are not counted.
+	// Empty means criteria.to. Must lie inside the history window.
+	AsOf *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=as_of,json=asOf,proto3" json:"as_of,omitempty"`
+	// Only units in these states are listed; empty means all. state_counts ignores
+	// this filter.
+	States []UnitState `protobuf:"varint,8,rep,packed,name=states,proto3,enum=analytics.v1.UnitState" json:"states,omitempty"`
+	// Decimal strings with at most two fraction digits; empty means the default.
+	// fading_gaps (default 1.5) and lost_gaps (default 3) are multipliers of the
+	// median gap; lost_gaps must not be below fading_gaps.
+	FadingGaps string `protobuf:"bytes,9,opt,name=fading_gaps,json=fadingGaps,proto3" json:"fading_gaps,omitempty"`
+	LostGaps   string `protobuf:"bytes,10,opt,name=lost_gaps,json=lostGaps,proto3" json:"lost_gaps,omitempty"`
+	// Days since the last shipment above which a unit is lost; 0 means 365.
+	LostDays int32 `protobuf:"varint,11,opt,name=lost_days,json=lostDays,proto3" json:"lost_days,omitempty"`
+	// A unit with fewer shipment days is NEW or LOST by new_window_days only;
+	// 0 means 3.
+	NewMaxShipments int32 `protobuf:"varint,12,opt,name=new_max_shipments,json=newMaxShipments,proto3" json:"new_max_shipments,omitempty"`
+	// 0 means 90.
+	NewWindowDays int32 `protobuf:"varint,13,opt,name=new_window_days,json=newWindowDays,proto3" json:"new_window_days,omitempty"`
+	// The median gap used for the states is at least this many days (a unit that
+	// buys daily is not called fading after two quiet days); 0 means 7.
+	MinGapDays    int32 `protobuf:"varint,14,opt,name=min_gap_days,json=minGapDays,proto3" json:"min_gap_days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListUnitActivityRequest) Reset() {
 	*x = ListUnitActivityRequest{}
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[5]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -798,7 +994,7 @@ func (x *ListUnitActivityRequest) String() string {
 func (*ListUnitActivityRequest) ProtoMessage() {}
 
 func (x *ListUnitActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[5]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -811,7 +1007,7 @@ func (x *ListUnitActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUnitActivityRequest.ProtoReflect.Descriptor instead.
 func (*ListUnitActivityRequest) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{5}
+	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListUnitActivityRequest) GetCriteria() *ActivityCriteria {
@@ -856,6 +1052,62 @@ func (x *ListUnitActivityRequest) GetOnlyActive() bool {
 	return false
 }
 
+func (x *ListUnitActivityRequest) GetAsOf() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AsOf
+	}
+	return nil
+}
+
+func (x *ListUnitActivityRequest) GetStates() []UnitState {
+	if x != nil {
+		return x.States
+	}
+	return nil
+}
+
+func (x *ListUnitActivityRequest) GetFadingGaps() string {
+	if x != nil {
+		return x.FadingGaps
+	}
+	return ""
+}
+
+func (x *ListUnitActivityRequest) GetLostGaps() string {
+	if x != nil {
+		return x.LostGaps
+	}
+	return ""
+}
+
+func (x *ListUnitActivityRequest) GetLostDays() int32 {
+	if x != nil {
+		return x.LostDays
+	}
+	return 0
+}
+
+func (x *ListUnitActivityRequest) GetNewMaxShipments() int32 {
+	if x != nil {
+		return x.NewMaxShipments
+	}
+	return 0
+}
+
+func (x *ListUnitActivityRequest) GetNewWindowDays() int32 {
+	if x != nil {
+		return x.NewWindowDays
+	}
+	return 0
+}
+
+func (x *ListUnitActivityRequest) GetMinGapDays() int32 {
+	if x != nil {
+		return x.MinGapDays
+	}
+	return 0
+}
+
 type UnitActivityRow struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The counterparty id, or the first id of a merged unit.
@@ -873,14 +1125,25 @@ type UnitActivityRow struct {
 	// zero or negative).
 	Amount string `protobuf:"bytes,5,opt,name=amount,proto3" json:"amount,omitempty"`
 	// Net amount in the amount window is above zero and at least the threshold.
-	Active        bool `protobuf:"varint,6,opt,name=active,proto3" json:"active,omitempty"`
+	Active bool `protobuf:"varint,6,opt,name=active,proto3" json:"active,omitempty"`
+	// Date of the first realization document of the unit in the history window
+	// (UTC).
+	FirstShipmentDate *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=first_shipment_date,json=firstShipmentDate,proto3" json:"first_shipment_date,omitempty"`
+	State             UnitState              `protobuf:"varint,8,opt,name=state,proto3,enum=analytics.v1.UnitState" json:"state,omitempty"`
+	// Whole days between the last shipment day and the as_of day in the request
+	// time zone.
+	DaysSinceLast int32 `protobuf:"varint,9,opt,name=days_since_last,json=daysSinceLast,proto3" json:"days_since_last,omitempty"`
+	// days_since_last divided by the median gap used for the states (floored by
+	// min_gap_days), a decimal with two fraction digits; empty when the unit has
+	// fewer than two shipment days.
+	GapsSinceLast string `protobuf:"bytes,10,opt,name=gaps_since_last,json=gapsSinceLast,proto3" json:"gaps_since_last,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UnitActivityRow) Reset() {
 	*x = UnitActivityRow{}
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[6]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -892,7 +1155,7 @@ func (x *UnitActivityRow) String() string {
 func (*UnitActivityRow) ProtoMessage() {}
 
 func (x *UnitActivityRow) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[6]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -905,7 +1168,7 @@ func (x *UnitActivityRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnitActivityRow.ProtoReflect.Descriptor instead.
 func (*UnitActivityRow) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{6}
+	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *UnitActivityRow) GetUnitId() string {
@@ -950,6 +1213,86 @@ func (x *UnitActivityRow) GetActive() bool {
 	return false
 }
 
+func (x *UnitActivityRow) GetFirstShipmentDate() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FirstShipmentDate
+	}
+	return nil
+}
+
+func (x *UnitActivityRow) GetState() UnitState {
+	if x != nil {
+		return x.State
+	}
+	return UnitState_UNIT_STATE_UNSPECIFIED
+}
+
+func (x *UnitActivityRow) GetDaysSinceLast() int32 {
+	if x != nil {
+		return x.DaysSinceLast
+	}
+	return 0
+}
+
+func (x *UnitActivityRow) GetGapsSinceLast() string {
+	if x != nil {
+		return x.GapsSinceLast
+	}
+	return ""
+}
+
+type UnitStateCount struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	State         UnitState              `protobuf:"varint,1,opt,name=state,proto3,enum=analytics.v1.UnitState" json:"state,omitempty"`
+	Units         int64                  `protobuf:"varint,2,opt,name=units,proto3" json:"units,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnitStateCount) Reset() {
+	*x = UnitStateCount{}
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnitStateCount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnitStateCount) ProtoMessage() {}
+
+func (x *UnitStateCount) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnitStateCount.ProtoReflect.Descriptor instead.
+func (*UnitStateCount) Descriptor() ([]byte, []int) {
+	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *UnitStateCount) GetState() UnitState {
+	if x != nil {
+		return x.State
+	}
+	return UnitState_UNIT_STATE_UNSPECIFIED
+}
+
+func (x *UnitStateCount) GetUnits() int64 {
+	if x != nil {
+		return x.Units
+	}
+	return 0
+}
+
 type ListUnitActivityResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Rows  []*UnitActivityRow     `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
@@ -958,13 +1301,16 @@ type ListUnitActivityResponse struct {
 	// Sale and return lines of the scanned windows left out of the amount because
 	// they are not in the requested currency.
 	LinesOtherCurrency int64 `protobuf:"varint,3,opt,name=lines_other_currency,json=linesOtherCurrency,proto3" json:"lines_other_currency,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Units per state over the whole result of the criteria and only_active, not
+	// the page and not the states filter. Only states with units are listed.
+	StateCounts   []*UnitStateCount `protobuf:"bytes,4,rep,name=state_counts,json=stateCounts,proto3" json:"state_counts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListUnitActivityResponse) Reset() {
 	*x = ListUnitActivityResponse{}
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[7]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -976,7 +1322,7 @@ func (x *ListUnitActivityResponse) String() string {
 func (*ListUnitActivityResponse) ProtoMessage() {}
 
 func (x *ListUnitActivityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_customer_base_proto_msgTypes[7]
+	mi := &file_analytics_v1_customer_base_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -989,7 +1335,7 @@ func (x *ListUnitActivityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUnitActivityResponse.ProtoReflect.Descriptor instead.
 func (*ListUnitActivityResponse) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{7}
+	return file_analytics_v1_customer_base_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListUnitActivityResponse) GetRows() []*UnitActivityRow {
@@ -1013,6 +1359,13 @@ func (x *ListUnitActivityResponse) GetLinesOtherCurrency() int64 {
 	return 0
 }
 
+func (x *ListUnitActivityResponse) GetStateCounts() []*UnitStateCount {
+	if x != nil {
+		return x.StateCounts
+	}
+	return nil
+}
+
 var File_analytics_v1_customer_base_proto protoreflect.FileDescriptor
 
 const file_analytics_v1_customer_base_proto_rawDesc = "" +
@@ -1020,7 +1373,7 @@ const file_analytics_v1_customer_base_proto_rawDesc = "" +
 	" analytics/v1/customer_base.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fanalytics/v1/order_slices.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"7\n" +
 	"\n" +
 	"MergedUnit\x12)\n" +
-	"\x10counterparty_ids\x18\x01 \x03(\tR\x0fcounterpartyIds\"\xb1\v\n" +
+	"\x10counterparty_ids\x18\x01 \x03(\tR\x0fcounterpartyIds\"\x82\f\n" +
 	"\x10ActivityCriteria\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x1b\n" +
@@ -1050,19 +1403,27 @@ const file_analytics_v1_customer_base_proto_rawDesc = "" +
 	"\x18exclude_manufacturer_ids\x18\x19 \x03(\tR\x16excludeManufacturerIds\x12C\n" +
 	"\x1eexclude_manufacturer_group_ids\x18\x1a \x03(\tR\x1bexcludeManufacturerGroupIds\x12?\n" +
 	"\x1cexclude_product_category_ids\x18\x1b \x03(\tR\x19excludeProductCategoryIds\x12;\n" +
-	"\fmerged_units\x18\x1c \x03(\v2\x18.analytics.v1.MergedUnitR\vmergedUnits\"\xda\x01\n" +
+	"\fmerged_units\x18\x1c \x03(\v2\x18.analytics.v1.MergedUnitR\vmergedUnits\x12\x1f\n" +
+	"\vproduct_ids\x18\x1d \x03(\tR\n" +
+	"productIds\x12.\n" +
+	"\x13exclude_product_ids\x18\x1e \x03(\tR\x11excludeProductIds\";\n" +
+	"\aUnitSet\x12\x15\n" +
+	"\x06set_id\x18\x01 \x01(\tR\x05setId\x12\x19\n" +
+	"\bunit_ids\x18\x02 \x03(\tR\aunitIds\"\x8e\x02\n" +
 	"\x19GetActiveUnitCountRequest\x12:\n" +
 	"\bcriteria\x18\x01 \x01(\v2\x1e.analytics.v1.ActivityCriteriaR\bcriteria\x12;\n" +
 	"\vgranularity\x18\x02 \x01(\x0e2\x19.analytics.v1.GranularityR\vgranularity\x12D\n" +
-	"\x0fsplit_dimension\x18\x03 \x01(\x0e2\x1b.analytics.v1.ActivitySplitR\x0esplitDimension\"\xfd\x01\n" +
+	"\x0fsplit_dimension\x18\x03 \x01(\x0e2\x1b.analytics.v1.ActivitySplitR\x0esplitDimension\x122\n" +
+	"\tunit_sets\x18\x04 \x03(\v2\x15.analytics.v1.UnitSetR\bunitSets\"\x94\x02\n" +
 	"\x12ActiveUnitCountRow\x12=\n" +
 	"\fperiod_start\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\vperiodStart\x12!\n" +
 	"\fdimension_id\x18\x02 \x01(\tR\vdimensionId\x12!\n" +
 	"\factive_units\x18\x03 \x01(\x03R\vactiveUnits\x120\n" +
 	"\x14units_with_shipments\x18\x04 \x01(\x03R\x12unitsWithShipments\x120\n" +
-	"\x14lines_other_currency\x18\x05 \x01(\x03R\x12linesOtherCurrency\"R\n" +
+	"\x14lines_other_currency\x18\x05 \x01(\x03R\x12linesOtherCurrency\x12\x15\n" +
+	"\x06set_id\x18\x06 \x01(\tR\x05setId\"R\n" +
 	"\x1aGetActiveUnitCountResponse\x124\n" +
-	"\x04rows\x18\x01 \x03(\v2 .analytics.v1.ActiveUnitCountRowR\x04rows\"\x81\x02\n" +
+	"\x04rows\x18\x01 \x03(\v2 .analytics.v1.ActiveUnitCountRowR\x04rows\"\xb4\x04\n" +
 	"\x17ListUnitActivityRequest\x12:\n" +
 	"\bcriteria\x18\x01 \x01(\v2\x1e.analytics.v1.ActivityCriteriaR\bcriteria\x12!\n" +
 	"\fhistory_days\x18\x02 \x01(\x05R\vhistoryDays\x12*\n" +
@@ -1071,18 +1432,38 @@ const file_analytics_v1_customer_base_proto_rawDesc = "" +
 	"\n" +
 	"page_token\x18\x05 \x01(\tR\tpageToken\x12\x1f\n" +
 	"\vonly_active\x18\x06 \x01(\bR\n" +
-	"onlyActive\"\xf1\x01\n" +
+	"onlyActive\x12/\n" +
+	"\x05as_of\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x04asOf\x12/\n" +
+	"\x06states\x18\b \x03(\x0e2\x17.analytics.v1.UnitStateR\x06states\x12\x1f\n" +
+	"\vfading_gaps\x18\t \x01(\tR\n" +
+	"fadingGaps\x12\x1b\n" +
+	"\tlost_gaps\x18\n" +
+	" \x01(\tR\blostGaps\x12\x1b\n" +
+	"\tlost_days\x18\v \x01(\x05R\blostDays\x12*\n" +
+	"\x11new_max_shipments\x18\f \x01(\x05R\x0fnewMaxShipments\x12&\n" +
+	"\x0fnew_window_days\x18\r \x01(\x05R\rnewWindowDays\x12 \n" +
+	"\fmin_gap_days\x18\x0e \x01(\x05R\n" +
+	"minGapDays\"\xbc\x03\n" +
 	"\x0fUnitActivityRow\x12\x17\n" +
 	"\aunit_id\x18\x01 \x01(\tR\x06unitId\x12H\n" +
 	"\x12last_shipment_date\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x10lastShipmentDate\x12#\n" +
 	"\rshipment_days\x18\x03 \x01(\x05R\fshipmentDays\x12&\n" +
 	"\x0fmedian_gap_days\x18\x04 \x01(\tR\rmedianGapDays\x12\x16\n" +
 	"\x06amount\x18\x05 \x01(\tR\x06amount\x12\x16\n" +
-	"\x06active\x18\x06 \x01(\bR\x06active\"\xa7\x01\n" +
+	"\x06active\x18\x06 \x01(\bR\x06active\x12J\n" +
+	"\x13first_shipment_date\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x11firstShipmentDate\x12-\n" +
+	"\x05state\x18\b \x01(\x0e2\x17.analytics.v1.UnitStateR\x05state\x12&\n" +
+	"\x0fdays_since_last\x18\t \x01(\x05R\rdaysSinceLast\x12&\n" +
+	"\x0fgaps_since_last\x18\n" +
+	" \x01(\tR\rgapsSinceLast\"U\n" +
+	"\x0eUnitStateCount\x12-\n" +
+	"\x05state\x18\x01 \x01(\x0e2\x17.analytics.v1.UnitStateR\x05state\x12\x14\n" +
+	"\x05units\x18\x02 \x01(\x03R\x05units\"\xe8\x01\n" +
 	"\x18ListUnitActivityResponse\x121\n" +
 	"\x04rows\x18\x01 \x03(\v2\x1d.analytics.v1.UnitActivityRowR\x04rows\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x120\n" +
-	"\x14lines_other_currency\x18\x03 \x01(\x03R\x12linesOtherCurrency*o\n" +
+	"\x14lines_other_currency\x18\x03 \x01(\x03R\x12linesOtherCurrency\x12?\n" +
+	"\fstate_counts\x18\x04 \x03(\v2\x1c.analytics.v1.UnitStateCountR\vstateCounts*o\n" +
 	"\fActivityUnit\x12\x1d\n" +
 	"\x19ACTIVITY_UNIT_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aACTIVITY_UNIT_COUNTERPARTY\x10\x01\x12 \n" +
@@ -1097,13 +1478,22 @@ const file_analytics_v1_customer_base_proto_rawDesc = "" +
 	"\x1bACTIVITY_SPLIT_MANUFACTURER\x10\x02\x12#\n" +
 	"\x1fACTIVITY_SPLIT_PRODUCT_CATEGORY\x10\x03\x12'\n" +
 	"#ACTIVITY_SPLIT_COUNTERPARTY_MANAGER\x10\x04\x12\x1e\n" +
-	"\x1aACTIVITY_SPLIT_RESPONSIBLE\x10\x05*\xa5\x01\n" +
+	"\x1aACTIVITY_SPLIT_RESPONSIBLE\x10\x05*\x8b\x02\n" +
 	"\bUnitSort\x12\x19\n" +
 	"\x15UNIT_SORT_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bUNIT_SORT_LAST_SHIPMENT_ASC\x10\x01\x12 \n" +
 	"\x1cUNIT_SORT_LAST_SHIPMENT_DESC\x10\x02\x12\x19\n" +
 	"\x15UNIT_SORT_AMOUNT_DESC\x10\x03\x12 \n" +
-	"\x1cUNIT_SORT_SHIPMENT_DAYS_DESC\x10\x042\xe1\x01\n" +
+	"\x1cUNIT_SORT_SHIPMENT_DAYS_DESC\x10\x04\x12\"\n" +
+	"\x1eUNIT_SORT_GAPS_SINCE_LAST_DESC\x10\x05\x12\x1d\n" +
+	"\x19UNIT_SORT_MEDIAN_GAP_DESC\x10\x06\x12!\n" +
+	"\x1dUNIT_SORT_FIRST_SHIPMENT_DESC\x10\a*~\n" +
+	"\tUnitState\x12\x1a\n" +
+	"\x16UNIT_STATE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11UNIT_STATE_ACTIVE\x10\x01\x12\x15\n" +
+	"\x11UNIT_STATE_FADING\x10\x02\x12\x13\n" +
+	"\x0fUNIT_STATE_LOST\x10\x03\x12\x12\n" +
+	"\x0eUNIT_STATE_NEW\x10\x042\xe1\x01\n" +
 	"\x13CustomerBaseService\x12g\n" +
 	"\x12GetActiveUnitCount\x12'.analytics.v1.GetActiveUnitCountRequest\x1a(.analytics.v1.GetActiveUnitCountResponse\x12a\n" +
 	"\x10ListUnitActivity\x12%.analytics.v1.ListUnitActivityRequest\x1a&.analytics.v1.ListUnitActivityResponseBJZHgithub.com/NlightN22/analytics-contracts/gen/go/analytics/v1;analyticsv1b\x06proto3"
@@ -1120,50 +1510,60 @@ func file_analytics_v1_customer_base_proto_rawDescGZIP() []byte {
 	return file_analytics_v1_customer_base_proto_rawDescData
 }
 
-var file_analytics_v1_customer_base_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_analytics_v1_customer_base_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_analytics_v1_customer_base_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_analytics_v1_customer_base_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_analytics_v1_customer_base_proto_goTypes = []any{
 	(ActivityUnit)(0),                  // 0: analytics.v1.ActivityUnit
 	(AmountBasis)(0),                   // 1: analytics.v1.AmountBasis
 	(ActivitySplit)(0),                 // 2: analytics.v1.ActivitySplit
 	(UnitSort)(0),                      // 3: analytics.v1.UnitSort
-	(*MergedUnit)(nil),                 // 4: analytics.v1.MergedUnit
-	(*ActivityCriteria)(nil),           // 5: analytics.v1.ActivityCriteria
-	(*GetActiveUnitCountRequest)(nil),  // 6: analytics.v1.GetActiveUnitCountRequest
-	(*ActiveUnitCountRow)(nil),         // 7: analytics.v1.ActiveUnitCountRow
-	(*GetActiveUnitCountResponse)(nil), // 8: analytics.v1.GetActiveUnitCountResponse
-	(*ListUnitActivityRequest)(nil),    // 9: analytics.v1.ListUnitActivityRequest
-	(*UnitActivityRow)(nil),            // 10: analytics.v1.UnitActivityRow
-	(*ListUnitActivityResponse)(nil),   // 11: analytics.v1.ListUnitActivityResponse
-	(*timestamppb.Timestamp)(nil),      // 12: google.protobuf.Timestamp
-	(*PropertyFilter)(nil),             // 13: analytics.v1.PropertyFilter
-	(Granularity)(0),                   // 14: analytics.v1.Granularity
+	(UnitState)(0),                     // 4: analytics.v1.UnitState
+	(*MergedUnit)(nil),                 // 5: analytics.v1.MergedUnit
+	(*ActivityCriteria)(nil),           // 6: analytics.v1.ActivityCriteria
+	(*UnitSet)(nil),                    // 7: analytics.v1.UnitSet
+	(*GetActiveUnitCountRequest)(nil),  // 8: analytics.v1.GetActiveUnitCountRequest
+	(*ActiveUnitCountRow)(nil),         // 9: analytics.v1.ActiveUnitCountRow
+	(*GetActiveUnitCountResponse)(nil), // 10: analytics.v1.GetActiveUnitCountResponse
+	(*ListUnitActivityRequest)(nil),    // 11: analytics.v1.ListUnitActivityRequest
+	(*UnitActivityRow)(nil),            // 12: analytics.v1.UnitActivityRow
+	(*UnitStateCount)(nil),             // 13: analytics.v1.UnitStateCount
+	(*ListUnitActivityResponse)(nil),   // 14: analytics.v1.ListUnitActivityResponse
+	(*timestamppb.Timestamp)(nil),      // 15: google.protobuf.Timestamp
+	(*PropertyFilter)(nil),             // 16: analytics.v1.PropertyFilter
+	(Granularity)(0),                   // 17: analytics.v1.Granularity
 }
 var file_analytics_v1_customer_base_proto_depIdxs = []int32{
-	12, // 0: analytics.v1.ActivityCriteria.from:type_name -> google.protobuf.Timestamp
-	12, // 1: analytics.v1.ActivityCriteria.to:type_name -> google.protobuf.Timestamp
+	15, // 0: analytics.v1.ActivityCriteria.from:type_name -> google.protobuf.Timestamp
+	15, // 1: analytics.v1.ActivityCriteria.to:type_name -> google.protobuf.Timestamp
 	0,  // 2: analytics.v1.ActivityCriteria.unit:type_name -> analytics.v1.ActivityUnit
 	1,  // 3: analytics.v1.ActivityCriteria.basis:type_name -> analytics.v1.AmountBasis
-	13, // 4: analytics.v1.ActivityCriteria.property_filters:type_name -> analytics.v1.PropertyFilter
-	4,  // 5: analytics.v1.ActivityCriteria.merged_units:type_name -> analytics.v1.MergedUnit
-	5,  // 6: analytics.v1.GetActiveUnitCountRequest.criteria:type_name -> analytics.v1.ActivityCriteria
-	14, // 7: analytics.v1.GetActiveUnitCountRequest.granularity:type_name -> analytics.v1.Granularity
+	16, // 4: analytics.v1.ActivityCriteria.property_filters:type_name -> analytics.v1.PropertyFilter
+	5,  // 5: analytics.v1.ActivityCriteria.merged_units:type_name -> analytics.v1.MergedUnit
+	6,  // 6: analytics.v1.GetActiveUnitCountRequest.criteria:type_name -> analytics.v1.ActivityCriteria
+	17, // 7: analytics.v1.GetActiveUnitCountRequest.granularity:type_name -> analytics.v1.Granularity
 	2,  // 8: analytics.v1.GetActiveUnitCountRequest.split_dimension:type_name -> analytics.v1.ActivitySplit
-	12, // 9: analytics.v1.ActiveUnitCountRow.period_start:type_name -> google.protobuf.Timestamp
-	7,  // 10: analytics.v1.GetActiveUnitCountResponse.rows:type_name -> analytics.v1.ActiveUnitCountRow
-	5,  // 11: analytics.v1.ListUnitActivityRequest.criteria:type_name -> analytics.v1.ActivityCriteria
-	3,  // 12: analytics.v1.ListUnitActivityRequest.sort:type_name -> analytics.v1.UnitSort
-	12, // 13: analytics.v1.UnitActivityRow.last_shipment_date:type_name -> google.protobuf.Timestamp
-	10, // 14: analytics.v1.ListUnitActivityResponse.rows:type_name -> analytics.v1.UnitActivityRow
-	6,  // 15: analytics.v1.CustomerBaseService.GetActiveUnitCount:input_type -> analytics.v1.GetActiveUnitCountRequest
-	9,  // 16: analytics.v1.CustomerBaseService.ListUnitActivity:input_type -> analytics.v1.ListUnitActivityRequest
-	8,  // 17: analytics.v1.CustomerBaseService.GetActiveUnitCount:output_type -> analytics.v1.GetActiveUnitCountResponse
-	11, // 18: analytics.v1.CustomerBaseService.ListUnitActivity:output_type -> analytics.v1.ListUnitActivityResponse
-	17, // [17:19] is the sub-list for method output_type
-	15, // [15:17] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	7,  // 9: analytics.v1.GetActiveUnitCountRequest.unit_sets:type_name -> analytics.v1.UnitSet
+	15, // 10: analytics.v1.ActiveUnitCountRow.period_start:type_name -> google.protobuf.Timestamp
+	9,  // 11: analytics.v1.GetActiveUnitCountResponse.rows:type_name -> analytics.v1.ActiveUnitCountRow
+	6,  // 12: analytics.v1.ListUnitActivityRequest.criteria:type_name -> analytics.v1.ActivityCriteria
+	3,  // 13: analytics.v1.ListUnitActivityRequest.sort:type_name -> analytics.v1.UnitSort
+	15, // 14: analytics.v1.ListUnitActivityRequest.as_of:type_name -> google.protobuf.Timestamp
+	4,  // 15: analytics.v1.ListUnitActivityRequest.states:type_name -> analytics.v1.UnitState
+	15, // 16: analytics.v1.UnitActivityRow.last_shipment_date:type_name -> google.protobuf.Timestamp
+	15, // 17: analytics.v1.UnitActivityRow.first_shipment_date:type_name -> google.protobuf.Timestamp
+	4,  // 18: analytics.v1.UnitActivityRow.state:type_name -> analytics.v1.UnitState
+	4,  // 19: analytics.v1.UnitStateCount.state:type_name -> analytics.v1.UnitState
+	12, // 20: analytics.v1.ListUnitActivityResponse.rows:type_name -> analytics.v1.UnitActivityRow
+	13, // 21: analytics.v1.ListUnitActivityResponse.state_counts:type_name -> analytics.v1.UnitStateCount
+	8,  // 22: analytics.v1.CustomerBaseService.GetActiveUnitCount:input_type -> analytics.v1.GetActiveUnitCountRequest
+	11, // 23: analytics.v1.CustomerBaseService.ListUnitActivity:input_type -> analytics.v1.ListUnitActivityRequest
+	10, // 24: analytics.v1.CustomerBaseService.GetActiveUnitCount:output_type -> analytics.v1.GetActiveUnitCountResponse
+	14, // 25: analytics.v1.CustomerBaseService.ListUnitActivity:output_type -> analytics.v1.ListUnitActivityResponse
+	24, // [24:26] is the sub-list for method output_type
+	22, // [22:24] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_analytics_v1_customer_base_proto_init() }
@@ -1178,8 +1578,8 @@ func file_analytics_v1_customer_base_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_analytics_v1_customer_base_proto_rawDesc), len(file_analytics_v1_customer_base_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   8,
+			NumEnums:      5,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -43,6 +43,8 @@ type CustomerBaseServiceClient interface {
 	// overlapping dimension (manufacturers, categories, counterparty managers):
 	// rows of different dimension values must never be added up.
 	//
+	// With unit_sets the rows are per set: every set counts its own distinct units.
+	//
 	// Currency: the amount is summed only over lines in criteria.currency (the
 	// management currency, the rouble "643"/"RUB", when empty), resolved through
 	// the currency catalog like GetGrossProfit; amounts of different currencies are
@@ -70,6 +72,10 @@ type CustomerBaseServiceClient interface {
 	// fewer than two shipment days). Units are those with at least one realization
 	// line in the history window, in any currency; returns are not shipments and
 	// do not make a unit appear. Same errors as GetActiveUnitCount.
+	//
+	// Up to 50000 counterparty_ids per request. Sorting, the states filter and
+	// paging are done inside the service over one computed list; the list is kept
+	// for a short time, so the next pages of the same request are fast.
 	ListUnitActivity(ctx context.Context, in *ListUnitActivityRequest, opts ...grpc.CallOption) (*ListUnitActivityResponse, error)
 }
 
@@ -121,6 +127,8 @@ type CustomerBaseServiceServer interface {
 	// overlapping dimension (manufacturers, categories, counterparty managers):
 	// rows of different dimension values must never be added up.
 	//
+	// With unit_sets the rows are per set: every set counts its own distinct units.
+	//
 	// Currency: the amount is summed only over lines in criteria.currency (the
 	// management currency, the rouble "643"/"RUB", when empty), resolved through
 	// the currency catalog like GetGrossProfit; amounts of different currencies are
@@ -148,6 +156,10 @@ type CustomerBaseServiceServer interface {
 	// fewer than two shipment days). Units are those with at least one realization
 	// line in the history window, in any currency; returns are not shipments and
 	// do not make a unit appear. Same errors as GetActiveUnitCount.
+	//
+	// Up to 50000 counterparty_ids per request. Sorting, the states filter and
+	// paging are done inside the service over one computed list; the list is kept
+	// for a short time, so the next pages of the same request are fast.
 	ListUnitActivity(context.Context, *ListUnitActivityRequest) (*ListUnitActivityResponse, error)
 	mustEmbedUnimplementedCustomerBaseServiceServer()
 }

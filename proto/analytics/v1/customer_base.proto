@@ -25,6 +25,8 @@ service CustomerBaseService {
   // overlapping dimension (manufacturers, categories, counterparty managers):
   // rows of different dimension values must never be added up.
   //
+  // With unit_sets the rows are per set: every set counts its own distinct units.
+  //
   // Currency: the amount is summed only over lines in criteria.currency (the
   // management currency, the rouble "643"/"RUB", when empty), resolved through
   // the currency catalog like GetGrossProfit; amounts of different currencies are
@@ -53,6 +55,10 @@ service CustomerBaseService {
   // fewer than two shipment days). Units are those with at least one realization
   // line in the history window, in any currency; returns are not shipments and
   // do not make a unit appear. Same errors as GetActiveUnitCount.
+  //
+  // Up to 50000 counterparty_ids per request. Sorting, the states filter and
+  // paging are done inside the service over one computed list; the list is kept
+  // for a short time, so the next pages of the same request are fast.
   rpc ListUnitActivity(ListUnitActivityRequest) returns (ListUnitActivityResponse);
 }
 
@@ -95,6 +101,28 @@ enum UnitSort {
   UNIT_SORT_LAST_SHIPMENT_DESC = 2;
   UNIT_SORT_AMOUNT_DESC = 3;
   UNIT_SORT_SHIPMENT_DAYS_DESC = 4;
+  // Largest days_since_last divided by the median gap first; units without a
+  // median gap come last.
+  UNIT_SORT_GAPS_SINCE_LAST_DESC = 5;
+  // Largest median gap first; units without a median gap come last.
+  UNIT_SORT_MEDIAN_GAP_DESC = 6;
+  // The newest first shipment first.
+  UNIT_SORT_FIRST_SHIPMENT_DESC = 7;
+}
+
+enum UnitState {
+  UNIT_STATE_UNSPECIFIED = 0;
+  // Silent for at most fading_gaps median gaps.
+  UNIT_STATE_ACTIVE = 1;
+  // Silent for more than fading_gaps and at most lost_gaps median gaps.
+  UNIT_STATE_FADING = 2;
+  // Silent for more than lost_gaps median gaps or more than lost_days days; also
+  // a unit with fewer than new_max_shipments shipment days whose last shipment is
+  // older than new_window_days.
+  UNIT_STATE_LOST = 3;
+  // Fewer than new_max_shipments shipment days and the last shipment within
+  // new_window_days: the gap statistics are not reliable yet.
+  UNIT_STATE_NEW = 4;
 }
 
 // Counterparties counted as one unit (for example a customer who buys to one
@@ -124,7 +152,8 @@ message ActivityCriteria {
   // "USD"). Empty means the management currency, the rouble.
   string currency = 7;
 
-  // Include filters, combined by AND, at most 1000 values each.
+  // Include filters, combined by AND, at most 1000 values each, except
+  // counterparty_ids: at most 50000.
   repeated string counterparty_ids = 8;
   // Counterparty groups expanded at query time as in GetSalesTurnoverRequest.
   repeated string counterparty_group_ids = 9;
@@ -158,6 +187,20 @@ message ActivityCriteria {
 
   // Counterparties counted as one unit, at most 200 entries and 1000 ids in all.
   repeated MergedUnit merged_units = 28;
+
+  // Product include and exclude lists on the lines, at most 1000 values each,
+  // with the semantics of the same lists of GetGrossProfitRequest.
+  repeated string product_ids = 29;
+  repeated string exclude_product_ids = 30;
+}
+
+// A named set of units counted separately in one call.
+message UnitSet {
+  // Required, unique in the request, at most 100 characters.
+  string set_id = 1;
+  // The units of the set: counterparty ids, or the first id of a merged unit.
+  // A unit may belong to several sets; duplicates inside a set are ignored.
+  repeated string unit_ids = 2;
 }
 
 message GetActiveUnitCountRequest {
@@ -165,6 +208,13 @@ message GetActiveUnitCountRequest {
   // Required: UNSPECIFIED is rejected, use NONE for a single total.
   Granularity granularity = 2;
   ActivitySplit split_dimension = 3;
+  // Optional: count the units of every set separately, per period and dimension
+  // value, with distinct units per set. A unit counts in a set with all its
+  // shipments of the bucket. At most 1000 sets and 50000 unit ids in all.
+  // criteria.counterparty_ids stays a filter of the lines and is combined with
+  // the sets by AND. Empty: one total over the units of the criteria, set_id
+  // empty.
+  repeated UnitSet unit_sets = 4;
 }
 
 message ActiveUnitCountRow {
@@ -181,6 +231,10 @@ message ActiveUnitCountRow {
   // Sale and return lines of the bucket left out of the amount because they are
   // not in the requested currency.
   int64 lines_other_currency = 5;
+  // The set of the row; empty when the request has no unit_sets. Sets without
+  // any line in the period still get a row only when at least one of their units
+  // has a line in the bucket.
+  string set_id = 6;
 }
 
 message GetActiveUnitCountResponse {
@@ -203,6 +257,27 @@ message ListUnitActivityRequest {
   // true: only units active in the amount window (net amount above zero and at
   // least the threshold); false: every unit with a shipment in the history.
   bool only_active = 6;
+  // The day the states are evaluated on; shipments after it are not counted.
+  // Empty means criteria.to. Must lie inside the history window.
+  google.protobuf.Timestamp as_of = 7;
+  // Only units in these states are listed; empty means all. state_counts ignores
+  // this filter.
+  repeated UnitState states = 8;
+  // Decimal strings with at most two fraction digits; empty means the default.
+  // fading_gaps (default 1.5) and lost_gaps (default 3) are multipliers of the
+  // median gap; lost_gaps must not be below fading_gaps.
+  string fading_gaps = 9;
+  string lost_gaps = 10;
+  // Days since the last shipment above which a unit is lost; 0 means 365.
+  int32 lost_days = 11;
+  // A unit with fewer shipment days is NEW or LOST by new_window_days only;
+  // 0 means 3.
+  int32 new_max_shipments = 12;
+  // 0 means 90.
+  int32 new_window_days = 13;
+  // The median gap used for the states is at least this many days (a unit that
+  // buys daily is not called fading after two quiet days); 0 means 7.
+  int32 min_gap_days = 14;
 }
 
 message UnitActivityRow {
@@ -222,6 +297,22 @@ message UnitActivityRow {
   string amount = 5;
   // Net amount in the amount window is above zero and at least the threshold.
   bool active = 6;
+  // Date of the first realization document of the unit in the history window
+  // (UTC).
+  google.protobuf.Timestamp first_shipment_date = 7;
+  UnitState state = 8;
+  // Whole days between the last shipment day and the as_of day in the request
+  // time zone.
+  int32 days_since_last = 9;
+  // days_since_last divided by the median gap used for the states (floored by
+  // min_gap_days), a decimal with two fraction digits; empty when the unit has
+  // fewer than two shipment days.
+  string gaps_since_last = 10;
+}
+
+message UnitStateCount {
+  UnitState state = 1;
+  int64 units = 2;
 }
 
 message ListUnitActivityResponse {
@@ -231,4 +322,7 @@ message ListUnitActivityResponse {
   // Sale and return lines of the scanned windows left out of the amount because
   // they are not in the requested currency.
   int64 lines_other_currency = 3;
+  // Units per state over the whole result of the criteria and only_active, not
+  // the page and not the states filter. Only states with units are listed.
+  repeated UnitStateCount state_counts = 4;
 }

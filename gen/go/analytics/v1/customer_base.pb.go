@@ -378,10 +378,18 @@ func (CycleFallbackScope) EnumDescriptor() ([]byte, []int) {
 type CycleBasis int32
 
 const (
+	// No cycle_policy in the request.
 	CycleBasis_CYCLE_BASIS_UNSPECIFIED CycleBasis = 0
-	CycleBasis_CYCLE_BASIS_OWN         CycleBasis = 1
-	CycleBasis_CYCLE_BASIS_HYBRID      CycleBasis = 2
-	CycleBasis_CYCLE_BASIS_FALLBACK    CycleBasis = 3
+	// The own median gap of the unit is the cycle: it has own_min_shipments
+	// shipment days, or it has fewer and the request has no group cycle to blend
+	// with. Never below the floor.
+	CycleBasis_CYCLE_BASIS_OWN CycleBasis = 1
+	// The unit has a median gap but fewer than own_min_shipments shipment days:
+	// the cycle blends it with the group cycle by the weight n/(n+blend_k).
+	CycleBasis_CYCLE_BASIS_HYBRID CycleBasis = 2
+	// The unit has no gap (one shipment day): the cycle is the group cycle, or the
+	// floor when the request has no group cycle.
+	CycleBasis_CYCLE_BASIS_FALLBACK CycleBasis = 3
 )
 
 // Enum value maps for CycleBasis.
@@ -1236,15 +1244,18 @@ type ActivityCyclePolicy struct {
 	FadingCycleMultiplier float64 `protobuf:"fixed64,1,opt,name=fading_cycle_multiplier,json=fadingCycleMultiplier,proto3" json:"fading_cycle_multiplier,omitempty"`
 	LostCycleMultiplier   float64 `protobuf:"fixed64,2,opt,name=lost_cycle_multiplier,json=lostCycleMultiplier,proto3" json:"lost_cycle_multiplier,omitempty"`
 	// A unit with at least this many shipment days (2 to 1000) uses its own median
-	// gap as the cycle (basis OWN). Default 5.
+	// gap as the cycle (basis OWN). 0 means 5. A unit with fewer shipment days is
+	// blended with the group cycle (HYBRID); only when the request has no group
+	// cycle at all does it keep its own median gap (basis OWN).
 	OwnMinShipments int32 `protobuf:"varint,3,opt,name=own_min_shipments,json=ownMinShipments,proto3" json:"own_min_shipments,omitempty"`
 	// Fewer shipment days: the cycle blends the own median gap with the group
 	// cycle, weight of the own gap n/(n+blend_k) (basis HYBRID); a unit without a
 	// gap uses the group cycle (basis FALLBACK). 1 to 1000, default 5.
 	BlendK int32 `protobuf:"varint,4,opt,name=blend_k,json=blendK,proto3" json:"blend_k,omitempty"`
 	// Where the group cycle (the median of the own median gaps of the units that
-	// have own_min_shipments) is taken from. Default SAME_FILTER_SET: the units of
-	// this request before the only_active and states filters.
+	// have own_min_shipments, at least the floor) is taken from. Default
+	// SAME_FILTER_SET: the units of this request before the only_active and states
+	// filters, so those filters never change a cycle or a state.
 	FallbackScope CycleFallbackScope `protobuf:"varint,5,opt,name=fallback_scope,json=fallbackScope,proto3,enum=analytics.v1.CycleFallbackScope" json:"fallback_scope,omitempty"`
 	// The cycle is never below this many days, 0 to 365. 0 means min_gap_days.
 	FloorCycleDays int32 `protobuf:"varint,6,opt,name=floor_cycle_days,json=floorCycleDays,proto3" json:"floor_cycle_days,omitempty"`

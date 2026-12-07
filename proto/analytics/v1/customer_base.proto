@@ -281,7 +281,9 @@ message ListUnitActivityRequest {
   int32 min_gap_days = 14;
   // When set, the states use the cycle of each unit (see ActivityCyclePolicy)
   // instead of the plain median gap; its multipliers win over fading_gaps and
-  // lost_gaps.
+  // lost_gaps. The group cycle needs every unit of the criteria, so with
+  // cycle_policy the list limit (100000 units, RESOURCE_EXHAUSTED) counts all
+  // units of the filtered set, not only the active ones of only_active.
   ActivityCyclePolicy cycle_policy = 15;
 }
 

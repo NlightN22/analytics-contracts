@@ -1094,7 +1094,9 @@ type ListUnitActivityRequest struct {
 	MinGapDays int32 `protobuf:"varint,14,opt,name=min_gap_days,json=minGapDays,proto3" json:"min_gap_days,omitempty"`
 	// When set, the states use the cycle of each unit (see ActivityCyclePolicy)
 	// instead of the plain median gap; its multipliers win over fading_gaps and
-	// lost_gaps.
+	// lost_gaps. The group cycle needs every unit of the criteria, so with
+	// cycle_policy the list limit (100000 units, RESOURCE_EXHAUSTED) counts all
+	// units of the filtered set, not only the active ones of only_active.
 	CyclePolicy   *ActivityCyclePolicy `protobuf:"bytes,15,opt,name=cycle_policy,json=cyclePolicy,proto3" json:"cycle_policy,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

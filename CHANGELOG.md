@@ -4,6 +4,9 @@ Versions are the git tags of this repository (`go list -m -versions github.com/N
 
 Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
+## v0.20.0 (2026-12-08) additive
+CustomerBaseService: unit ACTIVITY_UNIT_DELIVERY_POINT is implemented (counterparty plus the 1C shipping address id; unit_id is "<counterparty id>/<address id>" for a point and the counterparty id for the lines without an address; returns take the address of their sale). ActivityCriteria.single_unit_counterparty_ids (each listed counterparty is one unit with all its points folded in); UnitActivityRow.counterparty_id and delivery_point_id. The address is stored from the moment it was consumed; the history before it is filled by a re-send from the source, so old periods show a higher share of lines without an address until that is finished.
+
 ## v0.19.0 (2026-12-07) additive
 CustomerBaseService: ListUnitActivityRequest.cycle_policy (ActivityCyclePolicy: fading_cycle_multiplier, lost_cycle_multiplier, own_min_shipments, blend_k, fallback_scope, floor_cycle_days), enums CycleFallbackScope (SAME_FILTER_SET implemented, OVERALL and COUNTERPARTY_GROUP reserved) and CycleBasis (OWN: the own median gap, also for a unit with fewer shipment days when the request has no group cycle; HYBRID: the own gap blended with the group cycle; FALLBACK: a unit without a gap uses the group cycle or the floor); UnitActivityRow.cycle_days and cycle_basis; ListUnitActivityResponse.group_cycle_days. With cycle_policy the list limit of 100000 units counts every unit of the filtered set, not only the active ones of only_active.
 

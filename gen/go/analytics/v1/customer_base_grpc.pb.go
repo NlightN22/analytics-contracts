@@ -58,8 +58,7 @@ type CustomerBaseServiceClient interface {
 	// units_with_shipments, but its returns still reduce its amount.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
-	// (an organization outside the caller's scope), UNIMPLEMENTED (unit
-	// DELIVERY_POINT), RESOURCE_EXHAUSTED (more than 5000 result rows or a query
+	// (an organization outside the caller's scope), RESOURCE_EXHAUSTED (more than 5000 result rows or a query
 	// too heavy: narrow the period or the filters), DEADLINE_EXCEEDED, CANCELLED,
 	// INTERNAL.
 	GetActiveUnitCount(ctx context.Context, in *GetActiveUnitCountRequest, opts ...grpc.CallOption) (*GetActiveUnitCountResponse, error)
@@ -142,8 +141,7 @@ type CustomerBaseServiceServer interface {
 	// units_with_shipments, but its returns still reduce its amount.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
-	// (an organization outside the caller's scope), UNIMPLEMENTED (unit
-	// DELIVERY_POINT), RESOURCE_EXHAUSTED (more than 5000 result rows or a query
+	// (an organization outside the caller's scope), RESOURCE_EXHAUSTED (more than 5000 result rows or a query
 	// too heavy: narrow the period or the filters), DEADLINE_EXCEEDED, CANCELLED,
 	// INTERNAL.
 	GetActiveUnitCount(context.Context, *GetActiveUnitCountRequest) (*GetActiveUnitCountResponse, error)

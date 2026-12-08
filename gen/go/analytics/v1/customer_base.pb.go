@@ -28,8 +28,16 @@ const (
 	ActivityUnit_ACTIVITY_UNIT_UNSPECIFIED ActivityUnit = 0
 	// The counterparty (customer) of the document.
 	ActivityUnit_ACTIVITY_UNIT_COUNTERPARTY ActivityUnit = 1
-	// The delivery point of the document. Reserved: answered with UNIMPLEMENTED
-	// until the delivery address is consumed from the source.
+	// The delivery point: the pair counterparty and the 1C shipping address id of
+	// the realization document (the id only, never the address text; the
+	// consignee is not a point). unit_id is the counterparty id for the lines
+	// without an address (about 90 percent of the history, pickups, and the
+	// returns whose sale has no address) and "<counterparty id>/<address id>" for a
+	// point; a counterparty without any point is one unit as with COUNTERPARTY.
+	// A return takes the address of the sale it is based on. The address is stored
+	// from the moment it was consumed; the history before it is filled by a
+	// re-send of the documents from the source, so for an old period the share of
+	// lines without an address is higher until that is done.
 	ActivityUnit_ACTIVITY_UNIT_DELIVERY_POINT ActivityUnit = 2
 )
 
@@ -539,8 +547,16 @@ type ActivityCriteria struct {
 	// with the semantics of the same lists of GetGrossProfitRequest.
 	ProductIds        []string `protobuf:"bytes,29,rep,name=product_ids,json=productIds,proto3" json:"product_ids,omitempty"`
 	ExcludeProductIds []string `protobuf:"bytes,30,rep,name=exclude_product_ids,json=excludeProductIds,proto3" json:"exclude_product_ids,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// With unit DELIVERY_POINT: each listed counterparty is counted as ONE unit
+	// (for example a customer who buys to a central warehouse and distributes
+	// itself): all its points and its lines without an address are folded into
+	// one unit with the counterparty id as unit_id. Counterparties not listed are
+	// counted per point. At most 200 ids, each at most once, not together with the
+	// members of merged_units. Ignored for ACTIVITY_UNIT_COUNTERPARTY. The members
+	// of a merged unit are folded the same way under the first id.
+	SingleUnitCounterpartyIds []string `protobuf:"bytes,31,rep,name=single_unit_counterparty_ids,json=singleUnitCounterpartyIds,proto3" json:"single_unit_counterparty_ids,omitempty"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *ActivityCriteria) Reset() {
@@ -783,12 +799,20 @@ func (x *ActivityCriteria) GetExcludeProductIds() []string {
 	return nil
 }
 
+func (x *ActivityCriteria) GetSingleUnitCounterpartyIds() []string {
+	if x != nil {
+		return x.SingleUnitCounterpartyIds
+	}
+	return nil
+}
+
 // A named set of units counted separately in one call.
 type UnitSet struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required, unique in the request, at most 100 characters.
 	SetId string `protobuf:"bytes,1,opt,name=set_id,json=setId,proto3" json:"set_id,omitempty"`
-	// The units of the set: counterparty ids, or the first id of a merged unit.
+	// The units of the set: counterparty ids, or the first id of a merged unit
+	// (with unit DELIVERY_POINT also "<counterparty id>/<address id>" for a point).
 	// A unit may belong to several sets; duplicates inside a set are ignored.
 	UnitIds       []string `protobuf:"bytes,2,rep,name=unit_ids,json=unitIds,proto3" json:"unit_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1339,7 +1363,8 @@ func (x *ActivityCyclePolicy) GetFloorCycleDays() int32 {
 
 type UnitActivityRow struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The counterparty id, or the first id of a merged unit.
+	// The counterparty id, or the first id of a merged unit. With unit
+	// DELIVERY_POINT also "<counterparty id>/<shipping address id>" for a point.
 	UnitId string `protobuf:"bytes,1,opt,name=unit_id,json=unitId,proto3" json:"unit_id,omitempty"`
 	// Date of the last realization document of the unit in the history window
 	// (UTC), in any currency; returns do not count.
@@ -1370,10 +1395,15 @@ type UnitActivityRow struct {
 	// or the group cycle, never below the floor), and how it was obtained. With
 	// cycle_policy the gaps_since_last is days_since_last over cycle_days for every
 	// unit. Zero and UNSPECIFIED without cycle_policy.
-	CycleDays     float64    `protobuf:"fixed64,11,opt,name=cycle_days,json=cycleDays,proto3" json:"cycle_days,omitempty"`
-	CycleBasis    CycleBasis `protobuf:"varint,12,opt,name=cycle_basis,json=cycleBasis,proto3,enum=analytics.v1.CycleBasis" json:"cycle_basis,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CycleDays  float64    `protobuf:"fixed64,11,opt,name=cycle_days,json=cycleDays,proto3" json:"cycle_days,omitempty"`
+	CycleBasis CycleBasis `protobuf:"varint,12,opt,name=cycle_basis,json=cycleBasis,proto3,enum=analytics.v1.CycleBasis" json:"cycle_basis,omitempty"`
+	// The counterparty of the unit (the first id of a merged unit) and, for unit
+	// DELIVERY_POINT, the shipping address id of the point; the point id is empty
+	// for the unit without an address and for a folded unit.
+	CounterpartyId  string `protobuf:"bytes,13,opt,name=counterparty_id,json=counterpartyId,proto3" json:"counterparty_id,omitempty"`
+	DeliveryPointId string `protobuf:"bytes,14,opt,name=delivery_point_id,json=deliveryPointId,proto3" json:"delivery_point_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UnitActivityRow) Reset() {
@@ -1488,6 +1518,20 @@ func (x *UnitActivityRow) GetCycleBasis() CycleBasis {
 		return x.CycleBasis
 	}
 	return CycleBasis_CYCLE_BASIS_UNSPECIFIED
+}
+
+func (x *UnitActivityRow) GetCounterpartyId() string {
+	if x != nil {
+		return x.CounterpartyId
+	}
+	return ""
+}
+
+func (x *UnitActivityRow) GetDeliveryPointId() string {
+	if x != nil {
+		return x.DeliveryPointId
+	}
+	return ""
 }
 
 type UnitStateCount struct {
@@ -1632,7 +1676,7 @@ const file_analytics_v1_customer_base_proto_rawDesc = "" +
 	" analytics/v1/customer_base.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fanalytics/v1/order_slices.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"7\n" +
 	"\n" +
 	"MergedUnit\x12)\n" +
-	"\x10counterparty_ids\x18\x01 \x03(\tR\x0fcounterpartyIds\"\x82\f\n" +
+	"\x10counterparty_ids\x18\x01 \x03(\tR\x0fcounterpartyIds\"\xc3\f\n" +
 	"\x10ActivityCriteria\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x1b\n" +
@@ -1665,7 +1709,8 @@ const file_analytics_v1_customer_base_proto_rawDesc = "" +
 	"\fmerged_units\x18\x1c \x03(\v2\x18.analytics.v1.MergedUnitR\vmergedUnits\x12\x1f\n" +
 	"\vproduct_ids\x18\x1d \x03(\tR\n" +
 	"productIds\x12.\n" +
-	"\x13exclude_product_ids\x18\x1e \x03(\tR\x11excludeProductIds\";\n" +
+	"\x13exclude_product_ids\x18\x1e \x03(\tR\x11excludeProductIds\x12?\n" +
+	"\x1csingle_unit_counterparty_ids\x18\x1f \x03(\tR\x19singleUnitCounterpartyIds\";\n" +
 	"\aUnitSet\x12\x15\n" +
 	"\x06set_id\x18\x01 \x01(\tR\x05setId\x12\x19\n" +
 	"\bunit_ids\x18\x02 \x03(\tR\aunitIds\"\x8e\x02\n" +
@@ -1710,7 +1755,7 @@ const file_analytics_v1_customer_base_proto_rawDesc = "" +
 	"\x11own_min_shipments\x18\x03 \x01(\x05R\x0fownMinShipments\x12\x17\n" +
 	"\ablend_k\x18\x04 \x01(\x05R\x06blendK\x12G\n" +
 	"\x0efallback_scope\x18\x05 \x01(\x0e2 .analytics.v1.CycleFallbackScopeR\rfallbackScope\x12(\n" +
-	"\x10floor_cycle_days\x18\x06 \x01(\x05R\x0efloorCycleDays\"\x96\x04\n" +
+	"\x10floor_cycle_days\x18\x06 \x01(\x05R\x0efloorCycleDays\"\xeb\x04\n" +
 	"\x0fUnitActivityRow\x12\x17\n" +
 	"\aunit_id\x18\x01 \x01(\tR\x06unitId\x12H\n" +
 	"\x12last_shipment_date\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x10lastShipmentDate\x12#\n" +
@@ -1726,7 +1771,9 @@ const file_analytics_v1_customer_base_proto_rawDesc = "" +
 	"\n" +
 	"cycle_days\x18\v \x01(\x01R\tcycleDays\x129\n" +
 	"\vcycle_basis\x18\f \x01(\x0e2\x18.analytics.v1.CycleBasisR\n" +
-	"cycleBasis\"U\n" +
+	"cycleBasis\x12'\n" +
+	"\x0fcounterparty_id\x18\r \x01(\tR\x0ecounterpartyId\x12*\n" +
+	"\x11delivery_point_id\x18\x0e \x01(\tR\x0fdeliveryPointId\"U\n" +
 	"\x0eUnitStateCount\x12-\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x17.analytics.v1.UnitStateR\x05state\x12\x14\n" +
 	"\x05units\x18\x02 \x01(\x03R\x05units\"\x92\x02\n" +

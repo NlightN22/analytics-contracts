@@ -4,6 +4,9 @@ Versions are the git tags of this repository (`go list -m -versions github.com/N
 
 Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
+## v0.21.0 (2026-12-09) additive
+OrderSliceMetricsService.GetOrderTurnoverBySlices (basis SALES): GetOrderTurnoverBySlicesRequest.contract_ids (filter by the contract of the document header, up to 1000 ids), GetOrderTurnoverBySlicesRequest.split (enum SliceSplit, CONTRACT: one row per slice, period, currency and contract) and SliceTurnoverRow.contract_id. Net of returns per contract (a return carries its own document's contract), revenue without VAT, stock-unit quantity, services excluded; a document without a contract is a row with an empty contract_id. Basis ORDERS with contract_ids or split is INVALID_ARGUMENT. The call scans lines, limit 2 million lines like the other SALES calls.
+
 ## v0.20.0 (2026-12-08) additive
 CustomerBaseService: unit ACTIVITY_UNIT_DELIVERY_POINT is implemented (counterparty plus the 1C shipping address id; unit_id is "<counterparty id>/<address id>" for a point and the counterparty id for the lines without an address; returns take the address of their sale). ActivityCriteria.single_unit_counterparty_ids (each listed counterparty is one unit with all its points folded in); UnitActivityRow.counterparty_id and delivery_point_id. The address is stored from the moment it was consumed; the history before it is filled by a re-send from the source, so old periods show a higher share of lines without an address until that is finished.
 

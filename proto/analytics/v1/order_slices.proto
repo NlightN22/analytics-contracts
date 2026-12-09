@@ -181,6 +181,29 @@ message GetOrderTurnoverBySlicesRequest {
   repeated TurnoverSlice slices = 6;
   // What is counted: orders (the default) or realization lines net of returns.
   OrderSliceBasis basis = 7;
+  // Only with basis SALES (INVALID_ARGUMENT with basis ORDERS: the order facts
+  // carry no contract). Keeps the lines whose document has one of these
+  // contract ids (the contract of the document header, the ERP contract id; a
+  // return carries the contract of its own document, so a contract is netted
+  // against the returns made under it). Combined with the slices by AND. At most
+  // 1000 ids (INVALID_ARGUMENT above), each non-empty.
+  repeated string contract_ids = 8;
+  // Splits every slice row further. UNSPECIFIED: one row per slice, period and
+  // currency as before. CONTRACT: one row per slice, period, currency and
+  // contract, see SliceTurnoverRow.contract_id. Only with basis SALES
+  // (INVALID_ARGUMENT with basis ORDERS). The result rows limit of 5000 counts
+  // the split rows. The call scans lines, limit 2 million lines like the other
+  // SALES calls.
+  SliceSplit split = 9;
+}
+
+enum SliceSplit {
+  SLICE_SPLIT_UNSPECIFIED = 0;
+  // One row per contract of the document header. Lines of documents without a
+  // contract (contract_id empty in the source) form a row of their own with an
+  // empty contract_id; order_count of a row counts the documents of that
+  // contract only.
+  SLICE_SPLIT_CONTRACT = 1;
 }
 
 enum OrderSliceBasis {
@@ -219,6 +242,10 @@ message SliceTurnoverRow {
   string product_amount = 6;
   // Matching lines without an amount; they add nothing to product_amount.
   int64 lines_without_amount = 7;
+  // The contract of the document header with split CONTRACT; empty for the
+  // documents without a contract and when the request has no split. Rows are
+  // ordered by slice, period, currency and contract_id.
+  string contract_id = 8;
 }
 
 message GetOrderTurnoverBySlicesResponse {

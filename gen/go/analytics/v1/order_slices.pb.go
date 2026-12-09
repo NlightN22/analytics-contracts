@@ -22,6 +22,56 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type SliceSplit int32
+
+const (
+	SliceSplit_SLICE_SPLIT_UNSPECIFIED SliceSplit = 0
+	// One row per contract of the document header. Lines of documents without a
+	// contract (contract_id empty in the source) form a row of their own with an
+	// empty contract_id; order_count of a row counts the documents of that
+	// contract only.
+	SliceSplit_SLICE_SPLIT_CONTRACT SliceSplit = 1
+)
+
+// Enum value maps for SliceSplit.
+var (
+	SliceSplit_name = map[int32]string{
+		0: "SLICE_SPLIT_UNSPECIFIED",
+		1: "SLICE_SPLIT_CONTRACT",
+	}
+	SliceSplit_value = map[string]int32{
+		"SLICE_SPLIT_UNSPECIFIED": 0,
+		"SLICE_SPLIT_CONTRACT":    1,
+	}
+)
+
+func (x SliceSplit) Enum() *SliceSplit {
+	p := new(SliceSplit)
+	*p = x
+	return p
+}
+
+func (x SliceSplit) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SliceSplit) Descriptor() protoreflect.EnumDescriptor {
+	return file_analytics_v1_order_slices_proto_enumTypes[0].Descriptor()
+}
+
+func (SliceSplit) Type() protoreflect.EnumType {
+	return &file_analytics_v1_order_slices_proto_enumTypes[0]
+}
+
+func (x SliceSplit) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SliceSplit.Descriptor instead.
+func (SliceSplit) EnumDescriptor() ([]byte, []int) {
+	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{0}
+}
+
 type OrderSliceBasis int32
 
 const (
@@ -70,11 +120,11 @@ func (x OrderSliceBasis) String() string {
 }
 
 func (OrderSliceBasis) Descriptor() protoreflect.EnumDescriptor {
-	return file_analytics_v1_order_slices_proto_enumTypes[0].Descriptor()
+	return file_analytics_v1_order_slices_proto_enumTypes[1].Descriptor()
 }
 
 func (OrderSliceBasis) Type() protoreflect.EnumType {
-	return &file_analytics_v1_order_slices_proto_enumTypes[0]
+	return &file_analytics_v1_order_slices_proto_enumTypes[1]
 }
 
 func (x OrderSliceBasis) Number() protoreflect.EnumNumber {
@@ -83,7 +133,7 @@ func (x OrderSliceBasis) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use OrderSliceBasis.Descriptor instead.
 func (OrderSliceBasis) EnumDescriptor() ([]byte, []int) {
-	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{0}
+	return file_analytics_v1_order_slices_proto_rawDescGZIP(), []int{1}
 }
 
 // Selects products; the lists are combined like the include filters of
@@ -476,7 +526,21 @@ type GetOrderTurnoverBySlicesRequest struct {
 	// ids of the whole request at most 50000, more is RESOURCE_EXHAUSTED.
 	Slices []*TurnoverSlice `protobuf:"bytes,6,rep,name=slices,proto3" json:"slices,omitempty"`
 	// What is counted: orders (the default) or realization lines net of returns.
-	Basis         OrderSliceBasis `protobuf:"varint,7,opt,name=basis,proto3,enum=analytics.v1.OrderSliceBasis" json:"basis,omitempty"`
+	Basis OrderSliceBasis `protobuf:"varint,7,opt,name=basis,proto3,enum=analytics.v1.OrderSliceBasis" json:"basis,omitempty"`
+	// Only with basis SALES (INVALID_ARGUMENT with basis ORDERS: the order facts
+	// carry no contract). Keeps the lines whose document has one of these
+	// contract ids (the contract of the document header, the ERP contract id; a
+	// return carries the contract of its own document, so a contract is netted
+	// against the returns made under it). Combined with the slices by AND. At most
+	// 1000 ids (INVALID_ARGUMENT above), each non-empty.
+	ContractIds []string `protobuf:"bytes,8,rep,name=contract_ids,json=contractIds,proto3" json:"contract_ids,omitempty"`
+	// Splits every slice row further. UNSPECIFIED: one row per slice, period and
+	// currency as before. CONTRACT: one row per slice, period, currency and
+	// contract, see SliceTurnoverRow.contract_id. Only with basis SALES
+	// (INVALID_ARGUMENT with basis ORDERS). The result rows limit of 5000 counts
+	// the split rows. The call scans lines, limit 2 million lines like the other
+	// SALES calls.
+	Split         SliceSplit `protobuf:"varint,9,opt,name=split,proto3,enum=analytics.v1.SliceSplit" json:"split,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -560,6 +624,20 @@ func (x *GetOrderTurnoverBySlicesRequest) GetBasis() OrderSliceBasis {
 	return OrderSliceBasis_ORDER_SLICE_BASIS_UNSPECIFIED
 }
 
+func (x *GetOrderTurnoverBySlicesRequest) GetContractIds() []string {
+	if x != nil {
+		return x.ContractIds
+	}
+	return nil
+}
+
+func (x *GetOrderTurnoverBySlicesRequest) GetSplit() SliceSplit {
+	if x != nil {
+		return x.Split
+	}
+	return SliceSplit_SLICE_SPLIT_UNSPECIFIED
+}
+
 type SliceTurnoverRow struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	SliceId string                 `protobuf:"bytes,1,opt,name=slice_id,json=sliceId,proto3" json:"slice_id,omitempty"`
@@ -576,8 +654,12 @@ type SliceTurnoverRow struct {
 	ProductAmount string `protobuf:"bytes,6,opt,name=product_amount,json=productAmount,proto3" json:"product_amount,omitempty"`
 	// Matching lines without an amount; they add nothing to product_amount.
 	LinesWithoutAmount int64 `protobuf:"varint,7,opt,name=lines_without_amount,json=linesWithoutAmount,proto3" json:"lines_without_amount,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// The contract of the document header with split CONTRACT; empty for the
+	// documents without a contract and when the request has no split. Rows are
+	// ordered by slice, period, currency and contract_id.
+	ContractId    string `protobuf:"bytes,8,opt,name=contract_id,json=contractId,proto3" json:"contract_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SliceTurnoverRow) Reset() {
@@ -657,6 +739,13 @@ func (x *SliceTurnoverRow) GetLinesWithoutAmount() int64 {
 		return x.LinesWithoutAmount
 	}
 	return 0
+}
+
+func (x *SliceTurnoverRow) GetContractId() string {
+	if x != nil {
+		return x.ContractId
+	}
+	return ""
 }
 
 type GetOrderTurnoverBySlicesResponse struct {
@@ -743,7 +832,7 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"\x12exclude_conditions\x18\t \x03(\v2\x1e.analytics.v1.ProductConditionR\x11excludeConditions\x128\n" +
 	"\x18counterparty_manager_ids\x18\n" +
 	" \x03(\tR\x16counterpartyManagerIds\x12?\n" +
-	"\x1ccounterparty_any_manager_ids\x18\v \x03(\tR\x19counterpartyAnyManagerIds\"\xec\x02\n" +
+	"\x1ccounterparty_any_manager_ids\x18\v \x03(\tR\x19counterpartyAnyManagerIds\"\xbf\x03\n" +
 	"\x1fGetOrderTurnoverBySlicesRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12;\n" +
@@ -751,7 +840,9 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"\ttime_zone\x18\x04 \x01(\tR\btimeZone\x12)\n" +
 	"\x10organization_ids\x18\x05 \x03(\tR\x0forganizationIds\x123\n" +
 	"\x06slices\x18\x06 \x03(\v2\x1b.analytics.v1.TurnoverSliceR\x06slices\x123\n" +
-	"\x05basis\x18\a \x01(\x0e2\x1d.analytics.v1.OrderSliceBasisR\x05basis\"\xc2\x02\n" +
+	"\x05basis\x18\a \x01(\x0e2\x1d.analytics.v1.OrderSliceBasisR\x05basis\x12!\n" +
+	"\fcontract_ids\x18\b \x03(\tR\vcontractIds\x12.\n" +
+	"\x05split\x18\t \x01(\x0e2\x18.analytics.v1.SliceSplitR\x05split\"\xe3\x02\n" +
 	"\x10SliceTurnoverRow\x12\x19\n" +
 	"\bslice_id\x18\x01 \x01(\tR\asliceId\x12=\n" +
 	"\fperiod_start\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vperiodStart\x12\x1a\n" +
@@ -760,10 +851,16 @@ const file_analytics_v1_order_slices_proto_rawDesc = "" +
 	"orderCount\x88\x01\x01\x12)\n" +
 	"\x10product_quantity\x18\x05 \x01(\tR\x0fproductQuantity\x12%\n" +
 	"\x0eproduct_amount\x18\x06 \x01(\tR\rproductAmount\x120\n" +
-	"\x14lines_without_amount\x18\a \x01(\x03R\x12linesWithoutAmountB\x0e\n" +
+	"\x14lines_without_amount\x18\a \x01(\x03R\x12linesWithoutAmount\x12\x1f\n" +
+	"\vcontract_id\x18\b \x01(\tR\n" +
+	"contractIdB\x0e\n" +
 	"\f_order_count\"V\n" +
 	" GetOrderTurnoverBySlicesResponse\x122\n" +
-	"\x04rows\x18\x01 \x03(\v2\x1e.analytics.v1.SliceTurnoverRowR\x04rows*o\n" +
+	"\x04rows\x18\x01 \x03(\v2\x1e.analytics.v1.SliceTurnoverRowR\x04rows*C\n" +
+	"\n" +
+	"SliceSplit\x12\x1b\n" +
+	"\x17SLICE_SPLIT_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14SLICE_SPLIT_CONTRACT\x10\x01*o\n" +
 	"\x0fOrderSliceBasis\x12!\n" +
 	"\x1dORDER_SLICE_BASIS_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18ORDER_SLICE_BASIS_ORDERS\x10\x01\x12\x1b\n" +
@@ -783,40 +880,42 @@ func file_analytics_v1_order_slices_proto_rawDescGZIP() []byte {
 	return file_analytics_v1_order_slices_proto_rawDescData
 }
 
-var file_analytics_v1_order_slices_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_analytics_v1_order_slices_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_analytics_v1_order_slices_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_analytics_v1_order_slices_proto_goTypes = []any{
-	(OrderSliceBasis)(0),                     // 0: analytics.v1.OrderSliceBasis
-	(*ProductCondition)(nil),                 // 1: analytics.v1.ProductCondition
-	(*PropertyFilter)(nil),                   // 2: analytics.v1.PropertyFilter
-	(*TurnoverSlice)(nil),                    // 3: analytics.v1.TurnoverSlice
-	(*GetOrderTurnoverBySlicesRequest)(nil),  // 4: analytics.v1.GetOrderTurnoverBySlicesRequest
-	(*SliceTurnoverRow)(nil),                 // 5: analytics.v1.SliceTurnoverRow
-	(*GetOrderTurnoverBySlicesResponse)(nil), // 6: analytics.v1.GetOrderTurnoverBySlicesResponse
-	(*timestamppb.Timestamp)(nil),            // 7: google.protobuf.Timestamp
-	(Granularity)(0),                         // 8: analytics.v1.Granularity
+	(SliceSplit)(0),                          // 0: analytics.v1.SliceSplit
+	(OrderSliceBasis)(0),                     // 1: analytics.v1.OrderSliceBasis
+	(*ProductCondition)(nil),                 // 2: analytics.v1.ProductCondition
+	(*PropertyFilter)(nil),                   // 3: analytics.v1.PropertyFilter
+	(*TurnoverSlice)(nil),                    // 4: analytics.v1.TurnoverSlice
+	(*GetOrderTurnoverBySlicesRequest)(nil),  // 5: analytics.v1.GetOrderTurnoverBySlicesRequest
+	(*SliceTurnoverRow)(nil),                 // 6: analytics.v1.SliceTurnoverRow
+	(*GetOrderTurnoverBySlicesResponse)(nil), // 7: analytics.v1.GetOrderTurnoverBySlicesResponse
+	(*timestamppb.Timestamp)(nil),            // 8: google.protobuf.Timestamp
+	(Granularity)(0),                         // 9: analytics.v1.Granularity
 }
 var file_analytics_v1_order_slices_proto_depIdxs = []int32{
-	2,  // 0: analytics.v1.ProductCondition.property_filters:type_name -> analytics.v1.PropertyFilter
-	1,  // 1: analytics.v1.TurnoverSlice.condition:type_name -> analytics.v1.ProductCondition
-	7,  // 2: analytics.v1.TurnoverSlice.valid_from:type_name -> google.protobuf.Timestamp
-	7,  // 3: analytics.v1.TurnoverSlice.valid_to:type_name -> google.protobuf.Timestamp
-	1,  // 4: analytics.v1.TurnoverSlice.include_conditions:type_name -> analytics.v1.ProductCondition
-	1,  // 5: analytics.v1.TurnoverSlice.exclude_conditions:type_name -> analytics.v1.ProductCondition
-	7,  // 6: analytics.v1.GetOrderTurnoverBySlicesRequest.from:type_name -> google.protobuf.Timestamp
-	7,  // 7: analytics.v1.GetOrderTurnoverBySlicesRequest.to:type_name -> google.protobuf.Timestamp
-	8,  // 8: analytics.v1.GetOrderTurnoverBySlicesRequest.granularity:type_name -> analytics.v1.Granularity
-	3,  // 9: analytics.v1.GetOrderTurnoverBySlicesRequest.slices:type_name -> analytics.v1.TurnoverSlice
-	0,  // 10: analytics.v1.GetOrderTurnoverBySlicesRequest.basis:type_name -> analytics.v1.OrderSliceBasis
-	7,  // 11: analytics.v1.SliceTurnoverRow.period_start:type_name -> google.protobuf.Timestamp
-	5,  // 12: analytics.v1.GetOrderTurnoverBySlicesResponse.rows:type_name -> analytics.v1.SliceTurnoverRow
-	4,  // 13: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:input_type -> analytics.v1.GetOrderTurnoverBySlicesRequest
-	6,  // 14: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:output_type -> analytics.v1.GetOrderTurnoverBySlicesResponse
-	14, // [14:15] is the sub-list for method output_type
-	13, // [13:14] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	3,  // 0: analytics.v1.ProductCondition.property_filters:type_name -> analytics.v1.PropertyFilter
+	2,  // 1: analytics.v1.TurnoverSlice.condition:type_name -> analytics.v1.ProductCondition
+	8,  // 2: analytics.v1.TurnoverSlice.valid_from:type_name -> google.protobuf.Timestamp
+	8,  // 3: analytics.v1.TurnoverSlice.valid_to:type_name -> google.protobuf.Timestamp
+	2,  // 4: analytics.v1.TurnoverSlice.include_conditions:type_name -> analytics.v1.ProductCondition
+	2,  // 5: analytics.v1.TurnoverSlice.exclude_conditions:type_name -> analytics.v1.ProductCondition
+	8,  // 6: analytics.v1.GetOrderTurnoverBySlicesRequest.from:type_name -> google.protobuf.Timestamp
+	8,  // 7: analytics.v1.GetOrderTurnoverBySlicesRequest.to:type_name -> google.protobuf.Timestamp
+	9,  // 8: analytics.v1.GetOrderTurnoverBySlicesRequest.granularity:type_name -> analytics.v1.Granularity
+	4,  // 9: analytics.v1.GetOrderTurnoverBySlicesRequest.slices:type_name -> analytics.v1.TurnoverSlice
+	1,  // 10: analytics.v1.GetOrderTurnoverBySlicesRequest.basis:type_name -> analytics.v1.OrderSliceBasis
+	0,  // 11: analytics.v1.GetOrderTurnoverBySlicesRequest.split:type_name -> analytics.v1.SliceSplit
+	8,  // 12: analytics.v1.SliceTurnoverRow.period_start:type_name -> google.protobuf.Timestamp
+	6,  // 13: analytics.v1.GetOrderTurnoverBySlicesResponse.rows:type_name -> analytics.v1.SliceTurnoverRow
+	5,  // 14: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:input_type -> analytics.v1.GetOrderTurnoverBySlicesRequest
+	7,  // 15: analytics.v1.OrderSliceMetricsService.GetOrderTurnoverBySlices:output_type -> analytics.v1.GetOrderTurnoverBySlicesResponse
+	15, // [15:16] is the sub-list for method output_type
+	14, // [14:15] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_analytics_v1_order_slices_proto_init() }
@@ -832,7 +931,7 @@ func file_analytics_v1_order_slices_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_analytics_v1_order_slices_proto_rawDesc), len(file_analytics_v1_order_slices_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,

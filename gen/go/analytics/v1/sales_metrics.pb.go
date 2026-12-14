@@ -215,8 +215,15 @@ type GetSalesTurnoverRequest struct {
 	// corrections_without_effect included. The 5000 result rows limit counts set,
 	// period and currency rows.
 	CounterpartySets []*CounterpartySet `protobuf:"bytes,20,rep,name=counterparty_sets,json=counterpartySets,proto3" json:"counterparty_sets,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Manufacturers (brands) of the products, at most 1000 values each. Product
+	// filters like product_ids: the figures become line sums (see above). A line
+	// matches when the latest manufacturer of its product is listed, combined
+	// with product_ids and property_filters by AND; an excluded manufacturer drops
+	// its lines, and a product without a known manufacturer is never excluded.
+	ManufacturerIds        []string `protobuf:"bytes,21,rep,name=manufacturer_ids,json=manufacturerIds,proto3" json:"manufacturer_ids,omitempty"`
+	ExcludeManufacturerIds []string `protobuf:"bytes,22,rep,name=exclude_manufacturer_ids,json=excludeManufacturerIds,proto3" json:"exclude_manufacturer_ids,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *GetSalesTurnoverRequest) Reset() {
@@ -385,6 +392,20 @@ func (x *GetSalesTurnoverRequest) GetPropertyFilters() []*PropertyFilter {
 func (x *GetSalesTurnoverRequest) GetCounterpartySets() []*CounterpartySet {
 	if x != nil {
 		return x.CounterpartySets
+	}
+	return nil
+}
+
+func (x *GetSalesTurnoverRequest) GetManufacturerIds() []string {
+	if x != nil {
+		return x.ManufacturerIds
+	}
+	return nil
+}
+
+func (x *GetSalesTurnoverRequest) GetExcludeManufacturerIds() []string {
+	if x != nil {
+		return x.ExcludeManufacturerIds
 	}
 	return nil
 }
@@ -650,7 +671,7 @@ const file_analytics_v1_sales_metrics_proto_rawDesc = "" +
 	" analytics/v1/sales_metrics.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fanalytics/v1/order_slices.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"S\n" +
 	"\x0fCounterpartySet\x12\x15\n" +
 	"\x06set_id\x18\x01 \x01(\tR\x05setId\x12)\n" +
-	"\x10counterparty_ids\x18\x02 \x03(\tR\x0fcounterpartyIds\"\xba\b\n" +
+	"\x10counterparty_ids\x18\x02 \x03(\tR\x0fcounterpartyIds\"\x9f\t\n" +
 	"\x17GetSalesTurnoverRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12;\n" +
@@ -673,7 +694,9 @@ const file_analytics_v1_sales_metrics_proto_rawDesc = "" +
 	"productIds\x12.\n" +
 	"\x13exclude_product_ids\x18\x12 \x03(\tR\x11excludeProductIds\x12G\n" +
 	"\x10property_filters\x18\x13 \x03(\v2\x1c.analytics.v1.PropertyFilterR\x0fpropertyFilters\x12J\n" +
-	"\x11counterparty_sets\x18\x14 \x03(\v2\x1d.analytics.v1.CounterpartySetR\x10counterpartySets\"\xc3\x01\n" +
+	"\x11counterparty_sets\x18\x14 \x03(\v2\x1d.analytics.v1.CounterpartySetR\x10counterpartySets\x12)\n" +
+	"\x10manufacturer_ids\x18\x15 \x03(\tR\x0fmanufacturerIds\x128\n" +
+	"\x18exclude_manufacturer_ids\x18\x16 \x03(\tR\x16excludeManufacturerIds\"\xc3\x01\n" +
 	"\vSalesAmount\x12\x16\n" +
 	"\x06amount\x18\x01 \x01(\tR\x06amount\x12;\n" +
 	"\x1aamount_excluding_vat_basis\x18\x02 \x01(\tR\x17amountExcludingVatBasis\x12%\n" +

@@ -118,6 +118,13 @@ message GetSalesTurnoverRequest {
   // corrections_without_effect included. The 5000 result rows limit counts set,
   // period and currency rows.
   repeated CounterpartySet counterparty_sets = 20;
+  // Manufacturers (brands) of the products, at most 1000 values each. Product
+  // filters like product_ids: the figures become line sums (see above). A line
+  // matches when the latest manufacturer of its product is listed, combined
+  // with product_ids and property_filters by AND; an excluded manufacturer drops
+  // its lines, and a product without a known manufacturer is never excluded.
+  repeated string manufacturer_ids = 21;
+  repeated string exclude_manufacturer_ids = 22;
 }
 
 // One measure of a bucket. Document totals are summed as the source reports

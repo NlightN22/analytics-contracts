@@ -76,8 +76,8 @@ message GetSalesTurnoverRequest {
   // a document is dropped when any of its counterparty's managers is listed
   // (main_manager_only applies); with it only the listed managers' rows are
   // dropped. Documents of counterparties without a known manager are never
-  // dropped. Sales documents have no product lines, so product, manufacturer
-  // and product category filters are not offered here.
+  // dropped. For the product and manufacturer filters see product_ids and
+  // manufacturer_ids below; product category filters are not offered here.
   repeated string exclude_counterparty_ids = 11;
   repeated string exclude_organization_ids = 12;
   repeated string exclude_contract_ids = 13;

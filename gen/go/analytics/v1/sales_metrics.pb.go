@@ -175,8 +175,8 @@ type GetSalesTurnoverRequest struct {
 	// a document is dropped when any of its counterparty's managers is listed
 	// (main_manager_only applies); with it only the listed managers' rows are
 	// dropped. Documents of counterparties without a known manager are never
-	// dropped. Sales documents have no product lines, so product, manufacturer
-	// and product category filters are not offered here.
+	// dropped. For the product and manufacturer filters see product_ids and
+	// manufacturer_ids below; product category filters are not offered here.
 	ExcludeCounterpartyIds        []string `protobuf:"bytes,11,rep,name=exclude_counterparty_ids,json=excludeCounterpartyIds,proto3" json:"exclude_counterparty_ids,omitempty"`
 	ExcludeOrganizationIds        []string `protobuf:"bytes,12,rep,name=exclude_organization_ids,json=excludeOrganizationIds,proto3" json:"exclude_organization_ids,omitempty"`
 	ExcludeContractIds            []string `protobuf:"bytes,13,rep,name=exclude_contract_ids,json=excludeContractIds,proto3" json:"exclude_contract_ids,omitempty"`

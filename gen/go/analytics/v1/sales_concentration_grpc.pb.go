@@ -29,7 +29,8 @@ type SalesConcentrationServiceClient interface {
 	// Counterparties (or counterparty sets, for example partners) ranked by net
 	// sales of GetSalesTurnover over one period, with their shares and ABC class.
 	// Each currency is ranked on its own. Errors as GetSalesTurnover; also
-	// RESOURCE_EXHAUSTED when more than 100000 counterparties or sets have sales.
+	// RESOURCE_EXHAUSTED when the sales have more than 100000 rows of
+	// counterparty or set per currency, zero and negative net sales included.
 	GetSalesConcentration(ctx context.Context, in *GetSalesConcentrationRequest, opts ...grpc.CallOption) (*GetSalesConcentrationResponse, error)
 }
 
@@ -58,7 +59,8 @@ type SalesConcentrationServiceServer interface {
 	// Counterparties (or counterparty sets, for example partners) ranked by net
 	// sales of GetSalesTurnover over one period, with their shares and ABC class.
 	// Each currency is ranked on its own. Errors as GetSalesTurnover; also
-	// RESOURCE_EXHAUSTED when more than 100000 counterparties or sets have sales.
+	// RESOURCE_EXHAUSTED when the sales have more than 100000 rows of
+	// counterparty or set per currency, zero and negative net sales included.
 	GetSalesConcentration(context.Context, *GetSalesConcentrationRequest) (*GetSalesConcentrationResponse, error)
 	mustEmbedUnimplementedSalesConcentrationServiceServer()
 }

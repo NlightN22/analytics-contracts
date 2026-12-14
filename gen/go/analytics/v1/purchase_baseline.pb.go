@@ -265,7 +265,7 @@ type PurchaseBaselineRow struct {
 	// Empty in the row over the whole assortment.
 	ProductId string `protobuf:"bytes,2,opt,name=product_id,json=productId,proto3" json:"product_id,omitempty"`
 	// Documents of different currencies are measured apart. Empty in the row of a
-	// set that has no document.
+	// set that has neither a document nor an unlinked return.
 	Currency string `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`
 	// 0 means no document was found in the requested period, see history_start.
 	DocumentCount int64 `protobuf:"varint,4,opt,name=document_count,json=documentCount,proto3" json:"document_count,omitempty"`
@@ -281,11 +281,16 @@ type PurchaseBaselineRow struct {
 	FirstDocumentAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=first_document_at,json=firstDocumentAt,proto3" json:"first_document_at,omitempty"`
 	LastDocumentAt      *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=last_document_at,json=lastDocumentAt,proto3" json:"last_document_at,omitempty"`
 	// SALES only, rows over the whole assortment only: returns dated in the
-	// period that name no realization and therefore are subtracted from none.
+	// period that are subtracted from no realization, because they name none, name
+	// another kind of document or a realization without that product.
 	UnlinkedReturnQuantity string `protobuf:"bytes,12,opt,name=unlinked_return_quantity,json=unlinkedReturnQuantity,proto3" json:"unlinked_return_quantity,omitempty"`
 	UnlinkedReturnAmount   string `protobuf:"bytes,13,opt,name=unlinked_return_amount,json=unlinkedReturnAmount,proto3" json:"unlinked_return_amount,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Documents with a line whose quantity is unknown (SALES: no unit coefficient
+	// in the source); they are counted, but left out of quantity and of
+	// quantity_per_document.
+	DocumentsWithoutQuantity int64 `protobuf:"varint,14,opt,name=documents_without_quantity,json=documentsWithoutQuantity,proto3" json:"documents_without_quantity,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *PurchaseBaselineRow) Reset() {
@@ -409,6 +414,13 @@ func (x *PurchaseBaselineRow) GetUnlinkedReturnAmount() string {
 	return ""
 }
 
+func (x *PurchaseBaselineRow) GetDocumentsWithoutQuantity() int64 {
+	if x != nil {
+		return x.DocumentsWithoutQuantity
+	}
+	return 0
+}
+
 type GetPurchaseBaselineResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Every requested set has at least one row. Ordered by set_id, product_id,
@@ -494,7 +506,7 @@ const file_analytics_v1_purchase_baseline_proto_rawDesc = "" +
 	"\x0ePurchaseSpread\x12\x10\n" +
 	"\x03p25\x18\x01 \x01(\tR\x03p25\x12\x16\n" +
 	"\x06median\x18\x02 \x01(\tR\x06median\x12\x10\n" +
-	"\x03p75\x18\x03 \x01(\tR\x03p75\"\x9a\x05\n" +
+	"\x03p75\x18\x03 \x01(\tR\x03p75\"\xd8\x05\n" +
 	"\x13PurchaseBaselineRow\x12\x15\n" +
 	"\x06set_id\x18\x01 \x01(\tR\x05setId\x12\x1d\n" +
 	"\n" +
@@ -510,7 +522,8 @@ const file_analytics_v1_purchase_baseline_proto_rawDesc = "" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\x0ffirstDocumentAt\x12D\n" +
 	"\x10last_document_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\x0elastDocumentAt\x128\n" +
 	"\x18unlinked_return_quantity\x18\f \x01(\tR\x16unlinkedReturnQuantity\x124\n" +
-	"\x16unlinked_return_amount\x18\r \x01(\tR\x14unlinkedReturnAmount\"\xcf\x01\n" +
+	"\x16unlinked_return_amount\x18\r \x01(\tR\x14unlinkedReturnAmount\x12<\n" +
+	"\x1adocuments_without_quantity\x18\x0e \x01(\x03R\x18documentsWithoutQuantity\"\xcf\x01\n" +
 	"\x1bGetPurchaseBaselineResponse\x125\n" +
 	"\x04rows\x18\x01 \x03(\v2!.analytics.v1.PurchaseBaselineRowR\x04rows\x12?\n" +
 	"\rhistory_start\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\fhistoryStart\x128\n" +

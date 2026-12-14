@@ -66,7 +66,7 @@ message PurchaseBaselineRow {
   // Empty in the row over the whole assortment.
   string product_id = 2;
   // Documents of different currencies are measured apart. Empty in the row of a
-  // set that has no document.
+  // set that has neither a document nor an unlinked return.
   string currency = 3;
   // 0 means no document was found in the requested period, see history_start.
   int64 document_count = 4;
@@ -82,9 +82,14 @@ message PurchaseBaselineRow {
   google.protobuf.Timestamp first_document_at = 10;
   google.protobuf.Timestamp last_document_at = 11;
   // SALES only, rows over the whole assortment only: returns dated in the
-  // period that name no realization and therefore are subtracted from none.
+  // period that are subtracted from no realization, because they name none, name
+  // another kind of document or a realization without that product.
   string unlinked_return_quantity = 12;
   string unlinked_return_amount = 13;
+  // Documents with a line whose quantity is unknown (SALES: no unit coefficient
+  // in the source); they are counted, but left out of quantity and of
+  // quantity_per_document.
+  int64 documents_without_quantity = 14;
 }
 
 message GetPurchaseBaselineResponse {

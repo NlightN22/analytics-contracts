@@ -35,6 +35,10 @@ const (
 	// managers); main_manager_only limits it to the main manager. A counterparty
 	// without a link has an empty dimension_id.
 	SalesDimension_SALES_DIMENSION_COUNTERPARTY_MANAGER SalesDimension = 5
+	// One row per set of GetSalesTurnoverRequest.counterparty_sets, dimension_id is
+	// its set_id. Only documents and correction entries of the listed
+	// counterparties are counted; a set without documents has no rows.
+	SalesDimension_SALES_DIMENSION_COUNTERPARTY_SET SalesDimension = 6
 )
 
 // Enum value maps for SalesDimension.
@@ -46,6 +50,7 @@ var (
 		3: "SALES_DIMENSION_ORGANIZATION",
 		4: "SALES_DIMENSION_CONTRACT",
 		5: "SALES_DIMENSION_COUNTERPARTY_MANAGER",
+		6: "SALES_DIMENSION_COUNTERPARTY_SET",
 	}
 	SalesDimension_value = map[string]int32{
 		"SALES_DIMENSION_UNSPECIFIED":          0,
@@ -54,6 +59,7 @@ var (
 		"SALES_DIMENSION_ORGANIZATION":         3,
 		"SALES_DIMENSION_CONTRACT":             4,
 		"SALES_DIMENSION_COUNTERPARTY_MANAGER": 5,
+		"SALES_DIMENSION_COUNTERPARTY_SET":     6,
 	}
 )
 
@@ -82,6 +88,63 @@ func (x SalesDimension) Number() protoreflect.EnumNumber {
 // Deprecated: Use SalesDimension.Descriptor instead.
 func (SalesDimension) EnumDescriptor() ([]byte, []int) {
 	return file_analytics_v1_sales_metrics_proto_rawDescGZIP(), []int{0}
+}
+
+// A named set of counterparties chosen by the caller, for example one partner.
+type CounterpartySet struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Echoed as dimension_id; required, unique in the request, at most 128
+	// characters (runes).
+	SetId string `protobuf:"bytes,1,opt,name=set_id,json=setId,proto3" json:"set_id,omitempty"`
+	// 1 to 10000 counterparty ids, none empty. A counterparty may be listed in
+	// one set only.
+	CounterpartyIds []string `protobuf:"bytes,2,rep,name=counterparty_ids,json=counterpartyIds,proto3" json:"counterparty_ids,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CounterpartySet) Reset() {
+	*x = CounterpartySet{}
+	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CounterpartySet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CounterpartySet) ProtoMessage() {}
+
+func (x *CounterpartySet) ProtoReflect() protoreflect.Message {
+	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CounterpartySet.ProtoReflect.Descriptor instead.
+func (*CounterpartySet) Descriptor() ([]byte, []int) {
+	return file_analytics_v1_sales_metrics_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *CounterpartySet) GetSetId() string {
+	if x != nil {
+		return x.SetId
+	}
+	return ""
+}
+
+func (x *CounterpartySet) GetCounterpartyIds() []string {
+	if x != nil {
+		return x.CounterpartyIds
+	}
+	return nil
 }
 
 type GetSalesTurnoverRequest struct {
@@ -146,13 +209,19 @@ type GetSalesTurnoverRequest struct {
 	ProductIds        []string          `protobuf:"bytes,17,rep,name=product_ids,json=productIds,proto3" json:"product_ids,omitempty"`
 	ExcludeProductIds []string          `protobuf:"bytes,18,rep,name=exclude_product_ids,json=excludeProductIds,proto3" json:"exclude_product_ids,omitempty"`
 	PropertyFilters   []*PropertyFilter `protobuf:"bytes,19,rep,name=property_filters,json=propertyFilters,proto3" json:"property_filters,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Required with SALES_DIMENSION_COUNTERPARTY_SET and rejected with any other
+	// dimension (INVALID_ARGUMENT): 1 to 10000 sets with at most 50000 ids in all
+	// (RESOURCE_EXHAUSTED above). Combined with every other filter by AND,
+	// corrections_without_effect included. The 5000 result rows limit counts set,
+	// period and currency rows.
+	CounterpartySets []*CounterpartySet `protobuf:"bytes,20,rep,name=counterparty_sets,json=counterpartySets,proto3" json:"counterparty_sets,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GetSalesTurnoverRequest) Reset() {
 	*x = GetSalesTurnoverRequest{}
-	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[0]
+	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -164,7 +233,7 @@ func (x *GetSalesTurnoverRequest) String() string {
 func (*GetSalesTurnoverRequest) ProtoMessage() {}
 
 func (x *GetSalesTurnoverRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[0]
+	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -177,7 +246,7 @@ func (x *GetSalesTurnoverRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSalesTurnoverRequest.ProtoReflect.Descriptor instead.
 func (*GetSalesTurnoverRequest) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_sales_metrics_proto_rawDescGZIP(), []int{0}
+	return file_analytics_v1_sales_metrics_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *GetSalesTurnoverRequest) GetFrom() *timestamppb.Timestamp {
@@ -313,6 +382,13 @@ func (x *GetSalesTurnoverRequest) GetPropertyFilters() []*PropertyFilter {
 	return nil
 }
 
+func (x *GetSalesTurnoverRequest) GetCounterpartySets() []*CounterpartySet {
+	if x != nil {
+		return x.CounterpartySets
+	}
+	return nil
+}
+
 // One measure of a bucket. Document totals are summed as the source reports
 // them: a document whose total excludes VAT is not converted (the document has
 // no VAT split), so amount mixes both bases and amount_excluding_vat_basis
@@ -336,7 +412,7 @@ type SalesAmount struct {
 
 func (x *SalesAmount) Reset() {
 	*x = SalesAmount{}
-	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[1]
+	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -348,7 +424,7 @@ func (x *SalesAmount) String() string {
 func (*SalesAmount) ProtoMessage() {}
 
 func (x *SalesAmount) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[1]
+	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -361,7 +437,7 @@ func (x *SalesAmount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SalesAmount.ProtoReflect.Descriptor instead.
 func (*SalesAmount) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_sales_metrics_proto_rawDescGZIP(), []int{1}
+	return file_analytics_v1_sales_metrics_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *SalesAmount) GetAmount() string {
@@ -420,7 +496,7 @@ type SalesTurnoverRow struct {
 
 func (x *SalesTurnoverRow) Reset() {
 	*x = SalesTurnoverRow{}
-	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[2]
+	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -432,7 +508,7 @@ func (x *SalesTurnoverRow) String() string {
 func (*SalesTurnoverRow) ProtoMessage() {}
 
 func (x *SalesTurnoverRow) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[2]
+	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -445,7 +521,7 @@ func (x *SalesTurnoverRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SalesTurnoverRow.ProtoReflect.Descriptor instead.
 func (*SalesTurnoverRow) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_sales_metrics_proto_rawDescGZIP(), []int{2}
+	return file_analytics_v1_sales_metrics_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SalesTurnoverRow) GetPeriodStart() *timestamppb.Timestamp {
@@ -518,7 +594,7 @@ type GetSalesTurnoverResponse struct {
 
 func (x *GetSalesTurnoverResponse) Reset() {
 	*x = GetSalesTurnoverResponse{}
-	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[3]
+	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -530,7 +606,7 @@ func (x *GetSalesTurnoverResponse) String() string {
 func (*GetSalesTurnoverResponse) ProtoMessage() {}
 
 func (x *GetSalesTurnoverResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[3]
+	mi := &file_analytics_v1_sales_metrics_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -543,7 +619,7 @@ func (x *GetSalesTurnoverResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSalesTurnoverResponse.ProtoReflect.Descriptor instead.
 func (*GetSalesTurnoverResponse) Descriptor() ([]byte, []int) {
-	return file_analytics_v1_sales_metrics_proto_rawDescGZIP(), []int{3}
+	return file_analytics_v1_sales_metrics_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetSalesTurnoverResponse) GetRows() []*SalesTurnoverRow {
@@ -571,7 +647,10 @@ var File_analytics_v1_sales_metrics_proto protoreflect.FileDescriptor
 
 const file_analytics_v1_sales_metrics_proto_rawDesc = "" +
 	"\n" +
-	" analytics/v1/sales_metrics.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fanalytics/v1/order_slices.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xee\a\n" +
+	" analytics/v1/sales_metrics.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fanalytics/v1/order_slices.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"S\n" +
+	"\x0fCounterpartySet\x12\x15\n" +
+	"\x06set_id\x18\x01 \x01(\tR\x05setId\x12)\n" +
+	"\x10counterparty_ids\x18\x02 \x03(\tR\x0fcounterpartyIds\"\xba\b\n" +
 	"\x17GetSalesTurnoverRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12;\n" +
@@ -593,7 +672,8 @@ const file_analytics_v1_sales_metrics_proto_rawDesc = "" +
 	"\vproduct_ids\x18\x11 \x03(\tR\n" +
 	"productIds\x12.\n" +
 	"\x13exclude_product_ids\x18\x12 \x03(\tR\x11excludeProductIds\x12G\n" +
-	"\x10property_filters\x18\x13 \x03(\v2\x1c.analytics.v1.PropertyFilterR\x0fpropertyFilters\"\xc3\x01\n" +
+	"\x10property_filters\x18\x13 \x03(\v2\x1c.analytics.v1.PropertyFilterR\x0fpropertyFilters\x12J\n" +
+	"\x11counterparty_sets\x18\x14 \x03(\v2\x1d.analytics.v1.CounterpartySetR\x10counterpartySets\"\xc3\x01\n" +
 	"\vSalesAmount\x12\x16\n" +
 	"\x06amount\x18\x01 \x01(\tR\x06amount\x12;\n" +
 	"\x1aamount_excluding_vat_basis\x18\x02 \x01(\tR\x17amountExcludingVatBasis\x12%\n" +
@@ -610,14 +690,15 @@ const file_analytics_v1_sales_metrics_proto_rawDesc = "" +
 	"\x18GetSalesTurnoverResponse\x122\n" +
 	"\x04rows\x18\x01 \x03(\v2\x1e.analytics.v1.SalesTurnoverRowR\x04rows\x12<\n" +
 	"\x1acorrections_without_effect\x18\x02 \x01(\x03R\x18correctionsWithoutEffect\x123\n" +
-	"\x15unresolved_currencies\x18\x03 \x03(\tR\x14unresolvedCurrencies*\xd7\x01\n" +
+	"\x15unresolved_currencies\x18\x03 \x03(\tR\x14unresolvedCurrencies*\xfd\x01\n" +
 	"\x0eSalesDimension\x12\x1f\n" +
 	"\x1bSALES_DIMENSION_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14SALES_DIMENSION_NONE\x10\x01\x12 \n" +
 	"\x1cSALES_DIMENSION_COUNTERPARTY\x10\x02\x12 \n" +
 	"\x1cSALES_DIMENSION_ORGANIZATION\x10\x03\x12\x1c\n" +
 	"\x18SALES_DIMENSION_CONTRACT\x10\x04\x12(\n" +
-	"$SALES_DIMENSION_COUNTERPARTY_MANAGER\x10\x052x\n" +
+	"$SALES_DIMENSION_COUNTERPARTY_MANAGER\x10\x05\x12$\n" +
+	" SALES_DIMENSION_COUNTERPARTY_SET\x10\x062x\n" +
 	"\x13SalesMetricsService\x12a\n" +
 	"\x10GetSalesTurnover\x12%.analytics.v1.GetSalesTurnoverRequest\x1a&.analytics.v1.GetSalesTurnoverResponseBJZHgithub.com/NlightN22/analytics-contracts/gen/go/analytics/v1;analyticsv1b\x06proto3"
 
@@ -634,36 +715,38 @@ func file_analytics_v1_sales_metrics_proto_rawDescGZIP() []byte {
 }
 
 var file_analytics_v1_sales_metrics_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_analytics_v1_sales_metrics_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_analytics_v1_sales_metrics_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_analytics_v1_sales_metrics_proto_goTypes = []any{
 	(SalesDimension)(0),              // 0: analytics.v1.SalesDimension
-	(*GetSalesTurnoverRequest)(nil),  // 1: analytics.v1.GetSalesTurnoverRequest
-	(*SalesAmount)(nil),              // 2: analytics.v1.SalesAmount
-	(*SalesTurnoverRow)(nil),         // 3: analytics.v1.SalesTurnoverRow
-	(*GetSalesTurnoverResponse)(nil), // 4: analytics.v1.GetSalesTurnoverResponse
-	(*timestamppb.Timestamp)(nil),    // 5: google.protobuf.Timestamp
-	(Granularity)(0),                 // 6: analytics.v1.Granularity
-	(*PropertyFilter)(nil),           // 7: analytics.v1.PropertyFilter
+	(*CounterpartySet)(nil),          // 1: analytics.v1.CounterpartySet
+	(*GetSalesTurnoverRequest)(nil),  // 2: analytics.v1.GetSalesTurnoverRequest
+	(*SalesAmount)(nil),              // 3: analytics.v1.SalesAmount
+	(*SalesTurnoverRow)(nil),         // 4: analytics.v1.SalesTurnoverRow
+	(*GetSalesTurnoverResponse)(nil), // 5: analytics.v1.GetSalesTurnoverResponse
+	(*timestamppb.Timestamp)(nil),    // 6: google.protobuf.Timestamp
+	(Granularity)(0),                 // 7: analytics.v1.Granularity
+	(*PropertyFilter)(nil),           // 8: analytics.v1.PropertyFilter
 }
 var file_analytics_v1_sales_metrics_proto_depIdxs = []int32{
-	5,  // 0: analytics.v1.GetSalesTurnoverRequest.from:type_name -> google.protobuf.Timestamp
-	5,  // 1: analytics.v1.GetSalesTurnoverRequest.to:type_name -> google.protobuf.Timestamp
-	6,  // 2: analytics.v1.GetSalesTurnoverRequest.granularity:type_name -> analytics.v1.Granularity
+	6,  // 0: analytics.v1.GetSalesTurnoverRequest.from:type_name -> google.protobuf.Timestamp
+	6,  // 1: analytics.v1.GetSalesTurnoverRequest.to:type_name -> google.protobuf.Timestamp
+	7,  // 2: analytics.v1.GetSalesTurnoverRequest.granularity:type_name -> analytics.v1.Granularity
 	0,  // 3: analytics.v1.GetSalesTurnoverRequest.dimension:type_name -> analytics.v1.SalesDimension
-	7,  // 4: analytics.v1.GetSalesTurnoverRequest.property_filters:type_name -> analytics.v1.PropertyFilter
-	5,  // 5: analytics.v1.SalesTurnoverRow.period_start:type_name -> google.protobuf.Timestamp
-	2,  // 6: analytics.v1.SalesTurnoverRow.sales:type_name -> analytics.v1.SalesAmount
-	2,  // 7: analytics.v1.SalesTurnoverRow.returns:type_name -> analytics.v1.SalesAmount
-	2,  // 8: analytics.v1.SalesTurnoverRow.corrections:type_name -> analytics.v1.SalesAmount
-	2,  // 9: analytics.v1.SalesTurnoverRow.net_sales:type_name -> analytics.v1.SalesAmount
-	3,  // 10: analytics.v1.GetSalesTurnoverResponse.rows:type_name -> analytics.v1.SalesTurnoverRow
-	1,  // 11: analytics.v1.SalesMetricsService.GetSalesTurnover:input_type -> analytics.v1.GetSalesTurnoverRequest
-	4,  // 12: analytics.v1.SalesMetricsService.GetSalesTurnover:output_type -> analytics.v1.GetSalesTurnoverResponse
-	12, // [12:13] is the sub-list for method output_type
-	11, // [11:12] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	8,  // 4: analytics.v1.GetSalesTurnoverRequest.property_filters:type_name -> analytics.v1.PropertyFilter
+	1,  // 5: analytics.v1.GetSalesTurnoverRequest.counterparty_sets:type_name -> analytics.v1.CounterpartySet
+	6,  // 6: analytics.v1.SalesTurnoverRow.period_start:type_name -> google.protobuf.Timestamp
+	3,  // 7: analytics.v1.SalesTurnoverRow.sales:type_name -> analytics.v1.SalesAmount
+	3,  // 8: analytics.v1.SalesTurnoverRow.returns:type_name -> analytics.v1.SalesAmount
+	3,  // 9: analytics.v1.SalesTurnoverRow.corrections:type_name -> analytics.v1.SalesAmount
+	3,  // 10: analytics.v1.SalesTurnoverRow.net_sales:type_name -> analytics.v1.SalesAmount
+	4,  // 11: analytics.v1.GetSalesTurnoverResponse.rows:type_name -> analytics.v1.SalesTurnoverRow
+	2,  // 12: analytics.v1.SalesMetricsService.GetSalesTurnover:input_type -> analytics.v1.GetSalesTurnoverRequest
+	5,  // 13: analytics.v1.SalesMetricsService.GetSalesTurnover:output_type -> analytics.v1.GetSalesTurnoverResponse
+	13, // [13:14] is the sub-list for method output_type
+	12, // [12:13] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_analytics_v1_sales_metrics_proto_init() }
@@ -679,7 +762,7 @@ func file_analytics_v1_sales_metrics_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_analytics_v1_sales_metrics_proto_rawDesc), len(file_analytics_v1_sales_metrics_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

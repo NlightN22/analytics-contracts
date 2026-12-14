@@ -33,6 +33,20 @@ enum SalesDimension {
   // managers); main_manager_only limits it to the main manager. A counterparty
   // without a link has an empty dimension_id.
   SALES_DIMENSION_COUNTERPARTY_MANAGER = 5;
+  // One row per set of GetSalesTurnoverRequest.counterparty_sets, dimension_id is
+  // its set_id. Only documents and correction entries of the listed
+  // counterparties are counted; a set without documents has no rows.
+  SALES_DIMENSION_COUNTERPARTY_SET = 6;
+}
+
+// A named set of counterparties chosen by the caller, for example one partner.
+message CounterpartySet {
+  // Echoed as dimension_id; required, unique in the request, at most 128
+  // characters (runes).
+  string set_id = 1;
+  // 1 to 10000 counterparty ids, none empty. A counterparty may be listed in
+  // one set only.
+  repeated string counterparty_ids = 2;
 }
 
 message GetSalesTurnoverRequest {
@@ -98,6 +112,12 @@ message GetSalesTurnoverRequest {
   repeated string product_ids = 17;
   repeated string exclude_product_ids = 18;
   repeated PropertyFilter property_filters = 19;
+  // Required with SALES_DIMENSION_COUNTERPARTY_SET and rejected with any other
+  // dimension (INVALID_ARGUMENT): 1 to 10000 sets with at most 50000 ids in all
+  // (RESOURCE_EXHAUSTED above). Combined with every other filter by AND,
+  // corrections_without_effect included. The 5000 result rows limit counts set,
+  // period and currency rows.
+  repeated CounterpartySet counterparty_sets = 20;
 }
 
 // One measure of a bucket. Document totals are summed as the source reports

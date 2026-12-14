@@ -4,6 +4,9 @@ Versions are the git tags of this repository (`go list -m -versions github.com/N
 
 Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
+## v0.26.0 (2026-12-14) additive
+SalesConcentrationService.GetSalesConcentration: counterparties or counterparty sets ranked by net sales with share, cumulative share and ABC class (thresholds 80/15 by default), class and currency totals.
+
 ## v0.25.0 (2026-12-14) additive
 SalesDimension.SALES_DIMENSION_MANUFACTURER in GetSalesTurnover and GetSalesDynamics: one row per brand of manufacturer_ids (1 to 50), line revenue without VAT.
 

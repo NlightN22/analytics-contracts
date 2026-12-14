@@ -18,9 +18,12 @@ service SalesDynamicsService {
 message GetSalesDynamicsRequest {
   // The current period with every filter, dimension and granularity of
   // GetSalesTurnover. The previous period has the same length and ends where the
-  // current one starts; when the range is whole calendar months it is the same
-  // number of months. The year-ago period is the same dates a year earlier (29
-  // February is counted with 28 February).
+  // current one starts; when the range is whole calendar months and the
+  // granularity is MONTH or NONE it is the same number of months, with DAY it is
+  // always the same number of days. The year-ago period is the same dates a year
+  // earlier (29 February is counted with 28 February). Rows are only of the
+  // requested period. Both earlier periods must lie after 2000-01-01
+  // (INVALID_ARGUMENT).
   GetSalesTurnoverRequest query = 1;
 }
 

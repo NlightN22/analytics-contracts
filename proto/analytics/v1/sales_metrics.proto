@@ -37,6 +37,13 @@ enum SalesDimension {
   // its set_id. Only documents and correction entries of the listed
   // counterparties are counted; a set without documents has no rows.
   SALES_DIMENSION_COUNTERPARTY_SET = 6;
+  // One row per product manufacturer (brand) of
+  // GetSalesTurnoverRequest.manufacturer_ids, dimension_id is its id. Requires 1
+  // to 50 manufacturer_ids (INVALID_ARGUMENT). The figures are line figures as
+  // with any product filter; a document with several of the brands is counted
+  // in each of their rows. A brand without documents has no rows. Also valid in
+  // GetSalesDynamics.
+  SALES_DIMENSION_MANUFACTURER = 7;
 }
 
 // A named set of counterparties chosen by the caller, for example one partner.

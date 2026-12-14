@@ -39,6 +39,13 @@ const (
 	// its set_id. Only documents and correction entries of the listed
 	// counterparties are counted; a set without documents has no rows.
 	SalesDimension_SALES_DIMENSION_COUNTERPARTY_SET SalesDimension = 6
+	// One row per product manufacturer (brand) of
+	// GetSalesTurnoverRequest.manufacturer_ids, dimension_id is its id. Requires 1
+	// to 50 manufacturer_ids (INVALID_ARGUMENT). The figures are line figures as
+	// with any product filter; a document with several of the brands is counted
+	// in each of their rows. A brand without documents has no rows. Also valid in
+	// GetSalesDynamics.
+	SalesDimension_SALES_DIMENSION_MANUFACTURER SalesDimension = 7
 )
 
 // Enum value maps for SalesDimension.
@@ -51,6 +58,7 @@ var (
 		4: "SALES_DIMENSION_CONTRACT",
 		5: "SALES_DIMENSION_COUNTERPARTY_MANAGER",
 		6: "SALES_DIMENSION_COUNTERPARTY_SET",
+		7: "SALES_DIMENSION_MANUFACTURER",
 	}
 	SalesDimension_value = map[string]int32{
 		"SALES_DIMENSION_UNSPECIFIED":          0,
@@ -60,6 +68,7 @@ var (
 		"SALES_DIMENSION_CONTRACT":             4,
 		"SALES_DIMENSION_COUNTERPARTY_MANAGER": 5,
 		"SALES_DIMENSION_COUNTERPARTY_SET":     6,
+		"SALES_DIMENSION_MANUFACTURER":         7,
 	}
 )
 
@@ -713,7 +722,7 @@ const file_analytics_v1_sales_metrics_proto_rawDesc = "" +
 	"\x18GetSalesTurnoverResponse\x122\n" +
 	"\x04rows\x18\x01 \x03(\v2\x1e.analytics.v1.SalesTurnoverRowR\x04rows\x12<\n" +
 	"\x1acorrections_without_effect\x18\x02 \x01(\x03R\x18correctionsWithoutEffect\x123\n" +
-	"\x15unresolved_currencies\x18\x03 \x03(\tR\x14unresolvedCurrencies*\xfd\x01\n" +
+	"\x15unresolved_currencies\x18\x03 \x03(\tR\x14unresolvedCurrencies*\x9f\x02\n" +
 	"\x0eSalesDimension\x12\x1f\n" +
 	"\x1bSALES_DIMENSION_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14SALES_DIMENSION_NONE\x10\x01\x12 \n" +
@@ -721,7 +730,8 @@ const file_analytics_v1_sales_metrics_proto_rawDesc = "" +
 	"\x1cSALES_DIMENSION_ORGANIZATION\x10\x03\x12\x1c\n" +
 	"\x18SALES_DIMENSION_CONTRACT\x10\x04\x12(\n" +
 	"$SALES_DIMENSION_COUNTERPARTY_MANAGER\x10\x05\x12$\n" +
-	" SALES_DIMENSION_COUNTERPARTY_SET\x10\x062x\n" +
+	" SALES_DIMENSION_COUNTERPARTY_SET\x10\x06\x12 \n" +
+	"\x1cSALES_DIMENSION_MANUFACTURER\x10\a2x\n" +
 	"\x13SalesMetricsService\x12a\n" +
 	"\x10GetSalesTurnover\x12%.analytics.v1.GetSalesTurnoverRequest\x1a&.analytics.v1.GetSalesTurnoverResponseBJZHgithub.com/NlightN22/analytics-contracts/gen/go/analytics/v1;analyticsv1b\x06proto3"
 

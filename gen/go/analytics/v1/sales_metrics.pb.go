@@ -96,8 +96,8 @@ type CounterpartySet struct {
 	// Echoed as dimension_id; required, unique in the request, at most 128
 	// characters (runes).
 	SetId string `protobuf:"bytes,1,opt,name=set_id,json=setId,proto3" json:"set_id,omitempty"`
-	// 1 to 10000 counterparty ids, none empty. A counterparty may be listed in
-	// one set only.
+	// 1 to 10000 counterparty ids, none empty (INVALID_ARGUMENT). A counterparty
+	// may be listed in one set only.
 	CounterpartyIds []string `protobuf:"bytes,2,rep,name=counterparty_ids,json=counterpartyIds,proto3" json:"counterparty_ids,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache

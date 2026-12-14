@@ -4,6 +4,9 @@ Versions are the git tags of this repository (`go list -m -versions github.com/N
 
 Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
+## v0.28.0 (2026-12-14) additive
+PurchaseBaselineService.GetPurchaseBaseline: what a customer or counterparty set usually buys of an assortment in one document (orders, or realizations net of their linked returns): totals, quartiles of quantity and amount per document, optionally per product.
+
 ## v0.27.0 (2026-12-14) additive
 OrderFrequencyService.GetOrderFrequency: order count, amount, average check and median days between ordering days per customer or counterparty set (partners), over the orders and filters of GetOrderTurnover.
 

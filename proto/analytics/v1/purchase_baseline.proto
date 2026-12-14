@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package analytics.v1;
+
+import "analytics/v1/sales_metrics.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/NlightN22/analytics-contracts/gen/go/analytics/v1;analyticsv1";
+
+service PurchaseBaselineService {
+  // How much a customer usually buys of a chosen assortment in one document.
+  // A document counts when it has lines of the assortment; its value is the sum
+  // over all of them. Errors: UNAUTHENTICATED, INVALID_ARGUMENT,
+  // PERMISSION_DENIED (an organization outside the caller's scope),
+  // RESOURCE_EXHAUSTED (above 5000 result rows or more than 10000 sets),
+  // DEADLINE_EXCEEDED, CANCELLED, INTERNAL.
+  rpc GetPurchaseBaseline(GetPurchaseBaselineRequest) returns (GetPurchaseBaselineResponse);
+}
+
+enum PurchaseSource {
+  PURCHASE_SOURCE_UNSPECIFIED = 0;
+  // Orders as counted by GetOrderTurnover (posted, not deleted, not
+  // cancelled), by order date. Quantities are in the units of the order lines,
+  // amounts are the line amounts (as product_amount of GetOrderTurnover).
+  PURCHASE_SOURCE_ORDERS = 1;
+  // Realizations by document date, revenue without VAT and quantities in the
+  // product's stock unit. Returns that name their realization are subtracted
+  // from it, whenever they were made; a realization returned in full does not
+  // count. The amounts are on another basis than those of ORDERS: compare a
+  // baseline only with documents of the same source.
+  PURCHASE_SOURCE_SALES = 2;
+}
+
+message GetPurchaseBaselineRequest {
+  // Required.
+  PurchaseSource source = 1;
+  // Documents with a date in [from, to). Required, between 2000-01-01 and
+  // 2100-01-01, at most 5 years.
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+  // Required: the customers to measure, for example one set per partner with
+  // all its counterparties. Limits as GetSalesTurnoverRequest.counterparty_sets.
+  repeated CounterpartySet counterparty_sets = 4;
+  // The assortment: at least one list is required, each at most 1000 values; a
+  // line must match every list that is set. Manufacturers and categories are
+  // the direct links of the product.
+  repeated string product_ids = 5;
+  repeated string manufacturer_ids = 6;
+  repeated string product_category_ids = 7;
+  // Empty: every organization the caller may see.
+  repeated string organization_ids = 8;
+  // Also return a row per set, product and currency.
+  bool by_product = 9;
+}
+
+message PurchaseSpread {
+  // Percentiles 25, 50 (median) and 75 over the documents, linearly
+  // interpolated. Empty when there is no document to measure.
+  string p25 = 1;
+  string median = 2;
+  string p75 = 3;
+}
+
+message PurchaseBaselineRow {
+  string set_id = 1;
+  // Empty in the row over the whole assortment.
+  string product_id = 2;
+  // Documents of different currencies are measured apart. Empty in the row of a
+  // set that has no document.
+  string currency = 3;
+  // 0 means no document was found in the requested period, see history_start.
+  int64 document_count = 4;
+  // Documents with a line without an amount; they are left out of amount and of
+  // amount_per_document, not of the quantities.
+  int64 documents_without_amount = 5;
+  // Totals over the counted documents; quantity three, amount two fraction
+  // digits.
+  string quantity = 6;
+  string amount = 7;
+  PurchaseSpread quantity_per_document = 8;
+  PurchaseSpread amount_per_document = 9;
+  google.protobuf.Timestamp first_document_at = 10;
+  google.protobuf.Timestamp last_document_at = 11;
+  // SALES only, rows over the whole assortment only: returns dated in the
+  // period that name no realization and therefore are subtracted from none.
+  string unlinked_return_quantity = 12;
+  string unlinked_return_amount = 13;
+}
+
+message GetPurchaseBaselineResponse {
+  // Every requested set has at least one row. Ordered by set_id, product_id,
+  // currency.
+  repeated PurchaseBaselineRow rows = 1;
+  // The earliest document of the source that analytics holds: a period starting
+  // before it is not covered and its figures are unknown, not zero.
+  google.protobuf.Timestamp history_start = 2;
+  // When data of this source was last received (ORDERS) or calculated (SALES).
+  google.protobuf.Timestamp data_as_of = 3;
+}

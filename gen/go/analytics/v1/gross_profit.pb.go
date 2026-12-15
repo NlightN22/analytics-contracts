@@ -544,7 +544,8 @@ type GrossProfitRow struct {
 	Currency string `protobuf:"bytes,3,opt,name=currency,proto3" json:"currency,omitempty"`
 	// Money fields are decimal strings with exactly two fraction digits, a dot
 	// separator and no exponent; where a field says it is empty, it is an empty
-	// string instead (cost, covered_revenue_net, gross_profit of a row not in the
+	// string instead (cost, covered_revenue_net, gross_profit, retro_bonus,
+	// covered_retro_bonus and gross_profit_before_retro_bonus of a row not in the
 	// management currency).
 	// Revenue without VAT of all lines of the bucket, covered or not.
 	RevenueNet string `protobuf:"bytes,4,opt,name=revenue_net,json=revenueNet,proto3" json:"revenue_net,omitempty"`
@@ -554,8 +555,10 @@ type GrossProfitRow struct {
 	// Sum of the costs of the lines that have a cost. Empty in a row whose
 	// currency is not the management currency.
 	Cost string `protobuf:"bytes,6,opt,name=cost,proto3" json:"cost,omitempty"`
-	// covered_revenue_net - cost; says nothing about the uncovered lines. Empty in
-	// a row whose currency is not the management currency.
+	// covered_revenue_net - cost - covered_retro_bonus; says nothing about the
+	// uncovered lines. Before v0.29.0 the retro bonus was not subtracted
+	// (gross_profit_before_retro_bonus is that figure). Empty in a row whose
+	// currency is not the management currency.
 	GrossProfit string               `protobuf:"bytes,7,opt,name=gross_profit,json=grossProfit,proto3" json:"gross_profit,omitempty"`
 	Coverage    *GrossProfitCoverage `protobuf:"bytes,8,opt,name=coverage,proto3" json:"coverage,omitempty"`
 	// True when any line of the bucket relies on the opening point estimate.

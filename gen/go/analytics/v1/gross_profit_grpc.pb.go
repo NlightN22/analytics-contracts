@@ -65,7 +65,8 @@ type GrossProfitServiceClient interface {
 	// "643" (or "RUB"). Any other value, including an empty currency (the source
 	// gave none) and a currency id the catalog cannot resolve, is another
 	// currency: such a row would mix currencies in a profit, so cost,
-	// covered_revenue_net and gross_profit are empty strings in it (never a mixed
+	// covered_revenue_net, gross_profit, retro_bonus, covered_retro_bonus and
+	// gross_profit_before_retro_bonus are empty strings in it (never a mixed
 	// figure); revenue_net and the coverage stay filled.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
@@ -138,7 +139,8 @@ type GrossProfitServiceServer interface {
 	// "643" (or "RUB"). Any other value, including an empty currency (the source
 	// gave none) and a currency id the catalog cannot resolve, is another
 	// currency: such a row would mix currencies in a profit, so cost,
-	// covered_revenue_net and gross_profit are empty strings in it (never a mixed
+	// covered_revenue_net, gross_profit, retro_bonus, covered_retro_bonus and
+	// gross_profit_before_retro_bonus are empty strings in it (never a mixed
 	// figure); revenue_net and the coverage stay filled.
 	//
 	// Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED

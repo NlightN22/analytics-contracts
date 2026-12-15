@@ -4,8 +4,8 @@ Versions are the git tags of this repository (`go list -m -versions github.com/N
 
 Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
-## v0.29.0 (2026-12-15) additive
-GrossProfitService.GetGrossProfit subtracts the retro bonuses accrued in 1C (net of returns, without VAT, per product line): GrossProfitRow.retro_bonus, covered_retro_bonus and gross_profit_before_retro_bonus; gross_profit is now covered_revenue_net - cost - covered_retro_bonus.
+## v0.29.0 (2026-12-15) additive, the value of gross_profit changes
+GrossProfitService.GetGrossProfit subtracts the retro bonuses accrued in 1C (net of returns, without VAT, per product line): GrossProfitRow.retro_bonus, covered_retro_bonus and gross_profit_before_retro_bonus; gross_profit is now covered_revenue_net - cost - covered_retro_bonus (it was covered_revenue_net - cost; that figure is gross_profit_before_retro_bonus).
 
 ## v0.28.0 (2026-12-14) additive
 PurchaseBaselineService.GetPurchaseBaseline: what a customer or counterparty set usually buys of an assortment in one document (orders, or realizations net of their linked returns): totals, quartiles of quantity and amount per document, optionally per product.

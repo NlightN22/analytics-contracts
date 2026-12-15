@@ -565,8 +565,17 @@ type GrossProfitRow struct {
 	// Latest time the cost of a line of the bucket changed (a late or backdated
 	// document); unset when no line has been revised since its first calculation.
 	LastRevisedAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=last_revised_at,json=lastRevisedAt,proto3" json:"last_revised_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Retro bonus without VAT of all lines of the bucket, covered or not. Empty in
+	// a row whose currency is not the management currency.
+	RetroBonus string `protobuf:"bytes,12,opt,name=retro_bonus,json=retroBonus,proto3" json:"retro_bonus,omitempty"`
+	// The part of retro_bonus on lines that have a cost; this is what gross_profit
+	// subtracts. Empty in a row whose currency is not the management currency.
+	CoveredRetroBonus string `protobuf:"bytes,13,opt,name=covered_retro_bonus,json=coveredRetroBonus,proto3" json:"covered_retro_bonus,omitempty"`
+	// covered_revenue_net - cost, before the retro bonus. Empty in a row whose
+	// currency is not the management currency.
+	GrossProfitBeforeRetroBonus string `protobuf:"bytes,14,opt,name=gross_profit_before_retro_bonus,json=grossProfitBeforeRetroBonus,proto3" json:"gross_profit_before_retro_bonus,omitempty"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *GrossProfitRow) Reset() {
@@ -676,6 +685,27 @@ func (x *GrossProfitRow) GetLastRevisedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *GrossProfitRow) GetRetroBonus() string {
+	if x != nil {
+		return x.RetroBonus
+	}
+	return ""
+}
+
+func (x *GrossProfitRow) GetCoveredRetroBonus() string {
+	if x != nil {
+		return x.CoveredRetroBonus
+	}
+	return ""
+}
+
+func (x *GrossProfitRow) GetGrossProfitBeforeRetroBonus() string {
+	if x != nil {
+		return x.GrossProfitBeforeRetroBonus
+	}
+	return ""
+}
+
 type GetGrossProfitResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Rows          []*GrossProfitRow      `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
@@ -763,7 +793,7 @@ const file_analytics_v1_gross_profit_proto_rawDesc = "" +
 	"\x12lines_unit_deleted\x18\x05 \x01(\x03R\x10linesUnitDeleted\x12\"\n" +
 	"\rlines_no_unit\x18\x06 \x01(\x03R\vlinesNoUnit\x12\"\n" +
 	"\rlines_no_cost\x18\a \x01(\x03R\vlinesNoCost\x120\n" +
-	"\x14lines_before_opening\x18\b \x01(\x03R\x12linesBeforeOpening\"\xf2\x03\n" +
+	"\x14lines_before_opening\x18\b \x01(\x03R\x12linesBeforeOpening\"\x89\x05\n" +
 	"\x0eGrossProfitRow\x12=\n" +
 	"\fperiod_start\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\vperiodStart\x12!\n" +
 	"\fdimension_id\x18\x02 \x01(\tR\vdimensionId\x12\x1a\n" +
@@ -778,7 +808,11 @@ const file_analytics_v1_gross_profit_proto_rawDesc = "" +
 	"\vcomputed_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"computedAt\x12B\n" +
-	"\x0flast_revised_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\rlastRevisedAt\"J\n" +
+	"\x0flast_revised_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\rlastRevisedAt\x12\x1f\n" +
+	"\vretro_bonus\x18\f \x01(\tR\n" +
+	"retroBonus\x12.\n" +
+	"\x13covered_retro_bonus\x18\r \x01(\tR\x11coveredRetroBonus\x12D\n" +
+	"\x1fgross_profit_before_retro_bonus\x18\x0e \x01(\tR\x1bgrossProfitBeforeRetroBonus\"J\n" +
 	"\x16GetGrossProfitResponse\x120\n" +
 	"\x04rows\x18\x01 \x03(\v2\x1c.analytics.v1.GrossProfitRowR\x04rows*s\n" +
 	"\x10GrossProfitBasis\x12\"\n" +

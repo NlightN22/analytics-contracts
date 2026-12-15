@@ -40,6 +40,19 @@ type GrossProfitServiceClient interface {
 	// document date; returns carry negative revenue and cost. Lines without a
 	// cost are never counted as zero cost: they are listed in lines_total and
 	// missing from lines_with_cost, and gross_profit covers only lines with a cost.
+	// Retro bonuses accrued to customers in 1C (accrual documents, posted and
+	// not marked or deleted) are subtracted: a bonus belongs to the realization
+	// or the customer return it was accrued on and to the product of its row, so
+	// it follows the date, organization, department, manager, counterparty,
+	// category and brand of that line. 1C calculates a bonus from the line amount
+	// as written in the document; Analytics converts it to the basis of
+	// revenue_net (without VAT) by the ratio of the line's revenue_net to its
+	// amount. A storno of a return is negative. Accruals on sales corrections,
+	// payments or any document without a line here are not counted, like the
+	// revenue of corrections. gross_profit = covered_revenue_net - cost -
+	// covered_retro_bonus; only the bonus of lines that have a cost is subtracted
+	// so that a line outside the profit takes no bonus into it.
+	//
 	// Only posted documents that are not marked for deletion and not deleted are
 	// counted. Sales corrections (documents correcting a realization), which
 	// GetSalesTurnover includes in net_sales, are NOT part of revenue_net here, so
@@ -100,6 +113,19 @@ type GrossProfitServiceServer interface {
 	// document date; returns carry negative revenue and cost. Lines without a
 	// cost are never counted as zero cost: they are listed in lines_total and
 	// missing from lines_with_cost, and gross_profit covers only lines with a cost.
+	// Retro bonuses accrued to customers in 1C (accrual documents, posted and
+	// not marked or deleted) are subtracted: a bonus belongs to the realization
+	// or the customer return it was accrued on and to the product of its row, so
+	// it follows the date, organization, department, manager, counterparty,
+	// category and brand of that line. 1C calculates a bonus from the line amount
+	// as written in the document; Analytics converts it to the basis of
+	// revenue_net (without VAT) by the ratio of the line's revenue_net to its
+	// amount. A storno of a return is negative. Accruals on sales corrections,
+	// payments or any document without a line here are not counted, like the
+	// revenue of corrections. gross_profit = covered_revenue_net - cost -
+	// covered_retro_bonus; only the bonus of lines that have a cost is subtracted
+	// so that a line outside the profit takes no bonus into it.
+	//
 	// Only posted documents that are not marked for deletion and not deleted are
 	// counted. Sales corrections (documents correcting a realization), which
 	// GetSalesTurnover includes in net_sales, are NOT part of revenue_net here, so

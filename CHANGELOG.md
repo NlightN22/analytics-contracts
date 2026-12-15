@@ -4,6 +4,9 @@ Versions are the git tags of this repository (`go list -m -versions github.com/N
 
 Kinds: additive (new fields, messages, services, values), docs (comments only, generated code regenerated), retracted (do not use). A tag marked docs contains no new fields; check the tag diff (`git diff <previous tag> <tag> -- proto`) when in doubt.
 
+## v0.31.0 (2026-12-15) additive
+GetGrossProfitRequest.include_discounts and GrossProfitRow.discount, manual_discount, automatic_discount, list_revenue_net, discount_percent, discount_lines_unknown: the discounts given to customers (list price minus the price paid, without VAT, negative on returns) in the same buckets and filters as the gross profit; for the discounts and retro bonus report.
+
 ## v0.30.0 (2026-12-15) additive
 SalesLinesService.ListSalesLines: the realization and customer return lines (set, document, product, net quantity and amount without VAT, the realization a return names) of counterparty sets, by document date, with cursor pagination (page_size up to 10000, next_page_token).
 

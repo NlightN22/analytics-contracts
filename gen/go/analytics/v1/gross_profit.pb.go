@@ -208,8 +208,14 @@ type GetGrossProfitRequest struct {
 	// filters; at most 50 entries, INVALID_ARGUMENT above). Unknown property or
 	// value ids match nothing.
 	PropertyFilters []*PropertyFilter `protobuf:"bytes,25,rep,name=property_filters,json=propertyFilters,proto3" json:"property_filters,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Fill the discount fields of the rows (discount, manual_discount,
+	// automatic_discount, list_revenue_net, discount_percent,
+	// discount_lines_unknown). Off by default: the discount figures cost an extra
+	// query. The filters, buckets and currency rows are the same as without it.
+	// Without it every discount field is empty and discount_lines_unknown is 0.
+	IncludeDiscounts bool `protobuf:"varint,26,opt,name=include_discounts,json=includeDiscounts,proto3" json:"include_discounts,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GetGrossProfitRequest) Reset() {
@@ -417,6 +423,13 @@ func (x *GetGrossProfitRequest) GetPropertyFilters() []*PropertyFilter {
 	return nil
 }
 
+func (x *GetGrossProfitRequest) GetIncludeDiscounts() bool {
+	if x != nil {
+		return x.IncludeDiscounts
+	}
+	return false
+}
+
 // How many lines of a bucket have a cost and why the others have none.
 type GrossProfitCoverage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -577,8 +590,51 @@ type GrossProfitRow struct {
 	// covered_revenue_net - cost, before the retro bonus. Empty in a row whose
 	// currency is not the management currency.
 	GrossProfitBeforeRetroBonus string `protobuf:"bytes,14,opt,name=gross_profit_before_retro_bonus,json=grossProfitBeforeRetroBonus,proto3" json:"gross_profit_before_retro_bonus,omitempty"`
-	unknownFields               protoimpl.UnknownFields
-	sizeCache                   protoimpl.SizeCache
+	// Discount fields, filled only when the request set include_discounts (else
+	// empty strings and zero). They are in the currency of the row and without
+	// VAT, filled in every currency row (no cost is involved, so nothing mixes).
+	//
+	// The discount of a goods line is what the buyer was given off the price of
+	// the document line: the price times the quantity minus the amount, which
+	// 1C records as a manual and an automatic discount percent of that price
+	// times quantity (the two percents add up: amount = price * quantity *
+	// (1 - (manual + automatic) / 100); checked on the 2026 realizations of the
+	// production source, all lines match). Analytics takes the percents from the
+	// document lines and converts the amount to the basis of revenue_net (without
+	// VAT) by the ratio of the line's revenue_net to its amount, as for the retro
+	// bonus. A discount belongs to the realization or the customer return of its
+	// line and follows its date, organization, department, manager,
+	// counterparty, category and brand; the sign follows revenue_net: positive
+	// on a realization, negative on a customer return (a return gives the
+	// discount back). A document row with no percent, no price or quantity, or
+	// percents of 100 or more, is not counted and is counted in
+	// discount_lines_unknown instead (a row whose document line has no amount
+	// is not unknown: its discount is taken as it is, without the VAT
+	// conversion, because the ratio to the amount is undefined). Services rows
+	// are not part of the figures. Sales corrections are not part of
+	// revenue_net and carry no discount either.
+	// Discount of all lines of the bucket: exactly manual_discount plus
+	// automatic_discount (each part is rounded to two fraction digits first, and
+	// discount is the sum of the rounded parts).
+	Discount string `protobuf:"bytes,15,opt,name=discount,proto3" json:"discount,omitempty"`
+	// The part of the discount given by hand (manager) and by an automatic
+	// discount rule.
+	ManualDiscount    string `protobuf:"bytes,16,opt,name=manual_discount,json=manualDiscount,proto3" json:"manual_discount,omitempty"`
+	AutomaticDiscount string `protobuf:"bytes,17,opt,name=automatic_discount,json=automaticDiscount,proto3" json:"automatic_discount,omitempty"`
+	// revenue_net + discount: the revenue at list price (the price of the
+	// document line before discounts).
+	ListRevenueNet string `protobuf:"bytes,18,opt,name=list_revenue_net,json=listRevenueNet,proto3" json:"list_revenue_net,omitempty"`
+	// discount / list_revenue_net * 100 with two fraction digits, empty when
+	// list_revenue_net is zero (no base); with include_discounts set, an empty
+	// value means that, never "not requested" (then every discount field is
+	// empty).
+	DiscountPercent string `protobuf:"bytes,19,opt,name=discount_percent,json=discountPercent,proto3" json:"discount_percent,omitempty"`
+	// Lines of the bucket whose discount could not be derived (see above); their
+	// revenue is part of revenue_net and list_revenue_net, so discount_percent
+	// is slightly understated when this is not zero.
+	DiscountLinesUnknown int64 `protobuf:"varint,20,opt,name=discount_lines_unknown,json=discountLinesUnknown,proto3" json:"discount_lines_unknown,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *GrossProfitRow) Reset() {
@@ -709,6 +765,48 @@ func (x *GrossProfitRow) GetGrossProfitBeforeRetroBonus() string {
 	return ""
 }
 
+func (x *GrossProfitRow) GetDiscount() string {
+	if x != nil {
+		return x.Discount
+	}
+	return ""
+}
+
+func (x *GrossProfitRow) GetManualDiscount() string {
+	if x != nil {
+		return x.ManualDiscount
+	}
+	return ""
+}
+
+func (x *GrossProfitRow) GetAutomaticDiscount() string {
+	if x != nil {
+		return x.AutomaticDiscount
+	}
+	return ""
+}
+
+func (x *GrossProfitRow) GetListRevenueNet() string {
+	if x != nil {
+		return x.ListRevenueNet
+	}
+	return ""
+}
+
+func (x *GrossProfitRow) GetDiscountPercent() string {
+	if x != nil {
+		return x.DiscountPercent
+	}
+	return ""
+}
+
+func (x *GrossProfitRow) GetDiscountLinesUnknown() int64 {
+	if x != nil {
+		return x.DiscountLinesUnknown
+	}
+	return 0
+}
+
 type GetGrossProfitResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Rows          []*GrossProfitRow      `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
@@ -757,7 +855,7 @@ var File_analytics_v1_gross_profit_proto protoreflect.FileDescriptor
 
 const file_analytics_v1_gross_profit_proto_rawDesc = "" +
 	"\n" +
-	"\x1fanalytics/v1/gross_profit.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fanalytics/v1/order_slices.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb5\n" +
+	"\x1fanalytics/v1/gross_profit.proto\x12\fanalytics.v1\x1a analytics/v1/order_metrics.proto\x1a\x1fanalytics/v1/order_slices.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe2\n" +
 	"\n" +
 	"\x15GetGrossProfitRequest\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
@@ -786,7 +884,8 @@ const file_analytics_v1_gross_profit_proto_rawDesc = "" +
 	"\vproduct_ids\x18\x17 \x03(\tR\n" +
 	"productIds\x12.\n" +
 	"\x13exclude_product_ids\x18\x18 \x03(\tR\x11excludeProductIds\x12G\n" +
-	"\x10property_filters\x18\x19 \x03(\v2\x1c.analytics.v1.PropertyFilterR\x0fpropertyFilters\"\xe1\x02\n" +
+	"\x10property_filters\x18\x19 \x03(\v2\x1c.analytics.v1.PropertyFilterR\x0fpropertyFilters\x12+\n" +
+	"\x11include_discounts\x18\x1a \x01(\bR\x10includeDiscounts\"\xe1\x02\n" +
 	"\x13GrossProfitCoverage\x12\x1f\n" +
 	"\vlines_total\x18\x01 \x01(\x03R\n" +
 	"linesTotal\x12&\n" +
@@ -796,7 +895,7 @@ const file_analytics_v1_gross_profit_proto_rawDesc = "" +
 	"\x12lines_unit_deleted\x18\x05 \x01(\x03R\x10linesUnitDeleted\x12\"\n" +
 	"\rlines_no_unit\x18\x06 \x01(\x03R\vlinesNoUnit\x12\"\n" +
 	"\rlines_no_cost\x18\a \x01(\x03R\vlinesNoCost\x120\n" +
-	"\x14lines_before_opening\x18\b \x01(\x03R\x12linesBeforeOpening\"\x89\x05\n" +
+	"\x14lines_before_opening\x18\b \x01(\x03R\x12linesBeforeOpening\"\x88\a\n" +
 	"\x0eGrossProfitRow\x12=\n" +
 	"\fperiod_start\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\vperiodStart\x12!\n" +
 	"\fdimension_id\x18\x02 \x01(\tR\vdimensionId\x12\x1a\n" +
@@ -815,7 +914,13 @@ const file_analytics_v1_gross_profit_proto_rawDesc = "" +
 	"\vretro_bonus\x18\f \x01(\tR\n" +
 	"retroBonus\x12.\n" +
 	"\x13covered_retro_bonus\x18\r \x01(\tR\x11coveredRetroBonus\x12D\n" +
-	"\x1fgross_profit_before_retro_bonus\x18\x0e \x01(\tR\x1bgrossProfitBeforeRetroBonus\"J\n" +
+	"\x1fgross_profit_before_retro_bonus\x18\x0e \x01(\tR\x1bgrossProfitBeforeRetroBonus\x12\x1a\n" +
+	"\bdiscount\x18\x0f \x01(\tR\bdiscount\x12'\n" +
+	"\x0fmanual_discount\x18\x10 \x01(\tR\x0emanualDiscount\x12-\n" +
+	"\x12automatic_discount\x18\x11 \x01(\tR\x11automaticDiscount\x12(\n" +
+	"\x10list_revenue_net\x18\x12 \x01(\tR\x0elistRevenueNet\x12)\n" +
+	"\x10discount_percent\x18\x13 \x01(\tR\x0fdiscountPercent\x124\n" +
+	"\x16discount_lines_unknown\x18\x14 \x01(\x03R\x14discountLinesUnknown\"J\n" +
 	"\x16GetGrossProfitResponse\x120\n" +
 	"\x04rows\x18\x01 \x03(\v2\x1c.analytics.v1.GrossProfitRowR\x04rows*s\n" +
 	"\x10GrossProfitBasis\x12\"\n" +

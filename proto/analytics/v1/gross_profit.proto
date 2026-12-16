@@ -212,8 +212,10 @@ message GrossProfitRow {
   // currency is not the management currency.
   string cost = 6;
   // covered_revenue_net - cost - covered_retro_bonus; says nothing about the
-  // uncovered lines. Before v0.29.0 the retro bonus was not subtracted
-  // (gross_profit_before_retro_bonus is that figure). Empty in a row whose
+  // uncovered lines. The retro bonus is ALREADY subtracted here since v0.29.0:
+  // do not subtract retro_bonus or covered_retro_bonus from it again. Before
+  // v0.29.0 the retro bonus was not subtracted (gross_profit_before_retro_bonus
+  // is that figure). Empty in a row whose
   // currency is not the management currency.
   string gross_profit = 7;
   GrossProfitCoverage coverage = 8;

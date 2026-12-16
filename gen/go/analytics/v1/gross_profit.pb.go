@@ -569,8 +569,10 @@ type GrossProfitRow struct {
 	// currency is not the management currency.
 	Cost string `protobuf:"bytes,6,opt,name=cost,proto3" json:"cost,omitempty"`
 	// covered_revenue_net - cost - covered_retro_bonus; says nothing about the
-	// uncovered lines. Before v0.29.0 the retro bonus was not subtracted
-	// (gross_profit_before_retro_bonus is that figure). Empty in a row whose
+	// uncovered lines. The retro bonus is ALREADY subtracted here since v0.29.0:
+	// do not subtract retro_bonus or covered_retro_bonus from it again. Before
+	// v0.29.0 the retro bonus was not subtracted (gross_profit_before_retro_bonus
+	// is that figure). Empty in a row whose
 	// currency is not the management currency.
 	GrossProfit string               `protobuf:"bytes,7,opt,name=gross_profit,json=grossProfit,proto3" json:"gross_profit,omitempty"`
 	Coverage    *GrossProfitCoverage `protobuf:"bytes,8,opt,name=coverage,proto3" json:"coverage,omitempty"`

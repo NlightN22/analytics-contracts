@@ -99,8 +99,8 @@ type ListPlanningFactsRequest struct {
 	IncludeReturns *bool `protobuf:"varint,8,opt,name=include_returns,json=includeReturns,proto3,oneof" json:"include_returns,omitempty"`
 	// Adds product_id to the row key.
 	WithProducts bool `protobuf:"varint,9,opt,name=with_products,json=withProducts,proto3" json:"with_products,omitempty"`
-	// Rows per page: 0 means 5000, at most 20000 (INVALID_ARGUMENT above and for
-	// a negative value).
+	// Rows per page: 0 means 2000, at most 5000 (INVALID_ARGUMENT above and for a
+	// negative value).
 	PageSize int32 `protobuf:"varint,10,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// The next_page_token of the previous page with the same request, empty for
 	// the first page.
@@ -252,7 +252,8 @@ type PlanningFact struct {
 	// The quantity in base units of the lines that have a volume.
 	QuantityWithVolume string `protobuf:"bytes,13,opt,name=quantity_with_volume,json=quantityWithVolume,proto3" json:"quantity_with_volume,omitempty"`
 	// As in GetGrossProfit: the retro bonus is already subtracted. Empty for a
-	// currency without cost data.
+	// currency without cost data (as are gross_profit_before_retro_bonus and
+	// retro_bonus).
 	GrossProfit                 string `protobuf:"bytes,14,opt,name=gross_profit,json=grossProfit,proto3" json:"gross_profit,omitempty"`
 	GrossProfitBeforeRetroBonus string `protobuf:"bytes,15,opt,name=gross_profit_before_retro_bonus,json=grossProfitBeforeRetroBonus,proto3" json:"gross_profit_before_retro_bonus,omitempty"`
 	RetroBonus                  string `protobuf:"bytes,16,opt,name=retro_bonus,json=retroBonus,proto3" json:"retro_bonus,omitempty"`
@@ -533,9 +534,11 @@ type ListPlanningFactsResponse struct {
 	// Ordered by month, counterparty_id, category_id, manufacturer_id, product_id,
 	// currency.
 	Rows []*PlanningFact `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
-	// Only on the first page and only when counterparty_ids is set (at most 5000
-	// customers by 36 months): one entry per month and currency in which the
-	// counterparty has sales documents or revenue.
+	// Only on the first page and only when counterparty_ids is set with at most
+	// 1000 values: one entry per month and currency in which the counterparty has
+	// sales documents or revenue. With more counterparties, or more than 60000
+	// entries, the list is empty and counterparty_months_omitted is true: ask in
+	// groups of up to 1000.
 	CounterpartyMonths []*PlanningCounterpartyMonth `protobuf:"bytes,2,rep,name=counterparty_months,json=counterpartyMonths,proto3" json:"counterparty_months,omitempty"`
 	// Empty on the last page. A position, not a snapshot: compare data_as_of of
 	// the pages.
@@ -546,9 +549,10 @@ type ListPlanningFactsResponse struct {
 	// When the facts were last calculated.
 	DataAsOf *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=data_as_of,json=dataAsOf,proto3" json:"data_as_of,omitempty"`
 	// True when month_to is the current month, so its facts are not final.
-	CurrentMonthPartial bool `protobuf:"varint,6,opt,name=current_month_partial,json=currentMonthPartial,proto3" json:"current_month_partial,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	CurrentMonthPartial       bool `protobuf:"varint,6,opt,name=current_month_partial,json=currentMonthPartial,proto3" json:"current_month_partial,omitempty"`
+	CounterpartyMonthsOmitted bool `protobuf:"varint,7,opt,name=counterparty_months_omitted,json=counterpartyMonthsOmitted,proto3" json:"counterparty_months_omitted,omitempty"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *ListPlanningFactsResponse) Reset() {
@@ -623,6 +627,13 @@ func (x *ListPlanningFactsResponse) GetCurrentMonthPartial() bool {
 	return false
 }
 
+func (x *ListPlanningFactsResponse) GetCounterpartyMonthsOmitted() bool {
+	if x != nil {
+		return x.CounterpartyMonthsOmitted
+	}
+	return false
+}
+
 type GetActiveBaseRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 3, 6 or 12.
@@ -637,7 +648,7 @@ type GetActiveBaseRequest struct {
 	OrganizationIds []string `protobuf:"bytes,7,rep,name=organization_ids,json=organizationIds,proto3" json:"organization_ids,omitempty"`
 	// Include the ids of the active counterparties per month (paged).
 	WithCounterparties bool `protobuf:"varint,8,opt,name=with_counterparties,json=withCounterparties,proto3" json:"with_counterparties,omitempty"`
-	// At most 20000, 0 means 5000.
+	// At most 5000, 0 means 2000.
 	PageSize      int32  `protobuf:"varint,9,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	PageToken     string `protobuf:"bytes,10,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1008,7 +1019,7 @@ const file_analytics_v1_planning_facts_proto_rawDesc = "" +
 	"\x06orders\x18\x04 \x01(\x03R\x06orders\x12'\n" +
 	"\x0fsales_documents\x18\x05 \x01(\x03R\x0esalesDocuments\x12\x1f\n" +
 	"\vrevenue_net\x18\x06 \x01(\tR\n" +
-	"revenueNet\"\xfc\x02\n" +
+	"revenueNet\"\xbc\x03\n" +
 	"\x19ListPlanningFactsResponse\x12.\n" +
 	"\x04rows\x18\x01 \x03(\v2\x1a.analytics.v1.PlanningFactR\x04rows\x12X\n" +
 	"\x13counterparty_months\x18\x02 \x03(\v2'.analytics.v1.PlanningCounterpartyMonthR\x12counterpartyMonths\x12&\n" +
@@ -1016,7 +1027,8 @@ const file_analytics_v1_planning_facts_proto_rawDesc = "" +
 	"\rhistory_start\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\fhistoryStart\x128\n" +
 	"\n" +
 	"data_as_of\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bdataAsOf\x122\n" +
-	"\x15current_month_partial\x18\x06 \x01(\bR\x13currentMonthPartial\"\xc7\x03\n" +
+	"\x15current_month_partial\x18\x06 \x01(\bR\x13currentMonthPartial\x12>\n" +
+	"\x1bcounterparty_months_omitted\x18\a \x01(\bR\x19counterpartyMonthsOmitted\"\xc7\x03\n" +
 	"\x14GetActiveBaseRequest\x12#\n" +
 	"\rwindow_months\x18\x01 \x01(\x05R\fwindowMonths\x126\n" +
 	"\n" +

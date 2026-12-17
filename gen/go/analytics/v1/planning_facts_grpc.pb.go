@@ -40,7 +40,8 @@ type PlanningFactsServiceClient interface {
 	// DEADLINE_EXCEEDED, CANCELLED, INTERNAL.
 	ListPlanningFacts(ctx context.Context, in *ListPlanningFactsRequest, opts ...grpc.CallOption) (*ListPlanningFactsResponse, error)
 	// The active customers by month: a customer is active in a month when its
-	// net sales over the window ending with that month are positive.
+	// net sales (revenue without VAT, returns subtracted) over the window ending
+	// with that month are positive in at least one currency.
 	GetActiveBase(ctx context.Context, in *GetActiveBaseRequest, opts ...grpc.CallOption) (*GetActiveBaseResponse, error)
 }
 
@@ -89,7 +90,8 @@ type PlanningFactsServiceServer interface {
 	// DEADLINE_EXCEEDED, CANCELLED, INTERNAL.
 	ListPlanningFacts(context.Context, *ListPlanningFactsRequest) (*ListPlanningFactsResponse, error)
 	// The active customers by month: a customer is active in a month when its
-	// net sales over the window ending with that month are positive.
+	// net sales (revenue without VAT, returns subtracted) over the window ending
+	// with that month are positive in at least one currency.
 	GetActiveBase(context.Context, *GetActiveBaseRequest) (*GetActiveBaseResponse, error)
 	mustEmbedUnimplementedPlanningFactsServiceServer()
 }

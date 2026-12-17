@@ -436,11 +436,10 @@ func (x *PlanningFact) GetLinesNoCost() int64 {
 	return 0
 }
 
-// Distinct counts per month and counterparty. They are counted per cell of
-// organization and department and summed over the cells the request leaves in,
-// so an order that spans two cells counts twice. The assortment filters
-// (category, manufacturer) and with_products do not apply to them: a document
-// is not split by product.
+// Distinct counts per month and counterparty, counted over documents once under
+// the organization, department and counterparty filters of the request. The
+// assortment filters (category, manufacturer) and with_products do not apply to
+// them: a document is not split by product.
 type PlanningCounterpartyMonth struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Month          *YearMonth             `protobuf:"bytes,1,opt,name=month,proto3" json:"month,omitempty"`

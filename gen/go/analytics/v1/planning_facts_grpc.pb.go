@@ -30,6 +30,13 @@ const (
 // Statistics for a planning grid: monthly sales facts by customer and
 // assortment, and the customers that were active. Analytics gives facts only;
 // territories, plans and forecasts are the caller's.
+//
+// The facts describe the customer as it is, by calendar month: a row carries no
+// day, document or responsible person, so it cannot tell who owned a customer
+// on the day of a sale when the owner changed inside the month, and a return
+// stays in the month of the return, not in the month of the sale it names. For
+// history by the owner on the sale date use ListSalesLines (document_date and,
+// for a return, base_document_id) and join it with your own owner history.
 type PlanningFactsServiceClient interface {
 	// Monthly facts of realizations and customer returns, one row per month,
 	// counterparty, category and manufacturer (and product with with_products).
@@ -80,6 +87,13 @@ func (c *planningFactsServiceClient) GetActiveBase(ctx context.Context, in *GetA
 // Statistics for a planning grid: monthly sales facts by customer and
 // assortment, and the customers that were active. Analytics gives facts only;
 // territories, plans and forecasts are the caller's.
+//
+// The facts describe the customer as it is, by calendar month: a row carries no
+// day, document or responsible person, so it cannot tell who owned a customer
+// on the day of a sale when the owner changed inside the month, and a return
+// stays in the month of the return, not in the month of the sale it names. For
+// history by the owner on the sale date use ListSalesLines (document_date and,
+// for a return, base_document_id) and join it with your own owner history.
 type PlanningFactsServiceServer interface {
 	// Monthly facts of realizations and customer returns, one row per month,
 	// counterparty, category and manufacturer (and product with with_products).

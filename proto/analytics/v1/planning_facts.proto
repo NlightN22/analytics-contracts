@@ -1,0 +1,189 @@
+syntax = "proto3";
+
+package analytics.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/NlightN22/analytics-contracts/gen/go/analytics/v1;analyticsv1";
+
+// Statistics for a planning grid: monthly sales facts by customer and
+// assortment, and the customers that were active. Analytics gives facts only;
+// territories, plans and forecasts are the caller's.
+service PlanningFactsService {
+  // Monthly facts of realizations and customer returns, one row per month,
+  // counterparty, category and manufacturer (and product with with_products).
+  // Every measure is additive: rows can be summed over any of their keys.
+  // Distinct counts are not additive and come as counterparty_months.
+  // Errors: UNAUTHENTICATED, INVALID_ARGUMENT, PERMISSION_DENIED (an
+  // organization outside the caller's scope), RESOURCE_EXHAUSTED,
+  // DEADLINE_EXCEEDED, CANCELLED, INTERNAL.
+  rpc ListPlanningFacts(ListPlanningFactsRequest) returns (ListPlanningFactsResponse);
+
+  // The active customers by month: a customer is active in a month when its
+  // net sales over the window ending with that month are positive.
+  rpc GetActiveBase(GetActiveBaseRequest) returns (GetActiveBaseResponse);
+}
+
+// A calendar month. Months follow the Europe/Moscow calendar.
+message YearMonth {
+  int32 year = 1;
+  // 1 to 12.
+  int32 month = 2;
+}
+
+message ListPlanningFactsRequest {
+  // Inclusive. Required; at most 36 months back from the current month and at
+  // most 36 months long; month_to is at most the current month.
+  YearMonth month_from = 1;
+  YearMonth month_to = 2;
+  // At most 5000. Empty: every counterparty.
+  repeated string counterparty_ids = 3;
+  // The category and everything below it (up to 32 levels, deleted categories
+  // are neither members nor traversed); an unknown id matches nothing. At most
+  // 1000 values. Products without a category are left out when this is set.
+  repeated string product_category_ids = 4;
+  // The direct manufacturer of the product. At most 1000 values.
+  repeated string manufacturer_ids = 5;
+  // Empty: every organization the caller may see.
+  repeated string organization_ids = 6;
+  // At most 1000 values.
+  repeated string department_ids = 7;
+  // Default true: customer returns are part of the facts (negative quantity,
+  // revenue and so on). False leaves them out of every measure.
+  optional bool include_returns = 8;
+  // Adds product_id to the row key.
+  bool with_products = 9;
+  // Rows per page: 0 means 5000, at most 20000 (INVALID_ARGUMENT above and for
+  // a negative value).
+  int32 page_size = 10;
+  // The next_page_token of the previous page with the same request, empty for
+  // the first page.
+  string page_token = 11;
+}
+
+message PlanningFact {
+  YearMonth month = 1;
+  string counterparty_id = 2;
+  // The direct category of the product, empty when the product has none.
+  string category_id = 3;
+  // The ids from the root category down to category_id, empty without a
+  // category.
+  repeated string category_path = 4;
+  // Empty when the product has no manufacturer.
+  string manufacturer_id = 5;
+  // Only with with_products.
+  string product_id = 6;
+  // The code of the currency of the documents as in the currency catalog (for
+  // example 643). Amounts of different currencies are different rows.
+  string currency = 7;
+
+  // Net revenue without VAT, two fraction digits, negative for returns.
+  string revenue_net = 8;
+  // Quantity in the base unit of the product (storage quantity times the ratio
+  // to the base unit), three fraction digits. Lines whose product has no ratio
+  // are not in it; the coverage fields below are shares of this quantity.
+  string quantity_base = 9;
+  // Weight in kg: storage quantity times the weight of the storage unit. Only
+  // the lines whose unit has a weight are in it; an empty string, never "0",
+  // when none has.
+  string weight_kg = 10;
+  // The quantity in base units of the lines that have a weight (at most
+  // quantity_base).
+  string quantity_with_weight = 11;
+  // Package volume in litres: storage quantity times the volume of the storage
+  // unit as the source holds it (the volume of the package, not the litres of
+  // the content). Empty, never "0", when no line has it.
+  string volume_liters = 12;
+  // The quantity in base units of the lines that have a volume.
+  string quantity_with_volume = 13;
+
+  // As in GetGrossProfit: the retro bonus is already subtracted. Empty for a
+  // currency without cost data.
+  string gross_profit = 14;
+  string gross_profit_before_retro_bonus = 15;
+  string retro_bonus = 16;
+  // Discount given on the lines of the row, and the revenue before it.
+  string discount = 17;
+  string list_revenue_net = 18;
+  int64 lines_total = 19;
+  int64 lines_no_cost = 20;
+}
+
+// Distinct counts per month and counterparty. They are counted per cell of
+// organization and department and summed over the cells the request leaves in,
+// so an order that spans two cells counts twice. The assortment filters
+// (category, manufacturer) and with_products do not apply to them: a document
+// is not split by product.
+message PlanningCounterpartyMonth {
+  YearMonth month = 1;
+  string counterparty_id = 2;
+  string currency = 3;
+  // Distinct orders named by the realization lines of the month.
+  int64 orders = 4;
+  // Distinct realization documents.
+  int64 sales_documents = 5;
+  // Net revenue of the cell with returns (without them when include_returns is
+  // false), two fraction digits; read "active" from it (positive).
+  string revenue_net = 6;
+}
+
+message ListPlanningFactsResponse {
+  // Ordered by month, counterparty_id, category_id, manufacturer_id, product_id,
+  // currency.
+  repeated PlanningFact rows = 1;
+  // Only on the first page and only when counterparty_ids is set (at most 5000
+  // customers by 36 months): one entry per month and currency in which the
+  // counterparty has sales documents or revenue.
+  repeated PlanningCounterpartyMonth counterparty_months = 2;
+  // Empty on the last page. A position, not a snapshot: compare data_as_of of
+  // the pages.
+  string next_page_token = 3;
+  // The earliest sale that analytics holds: months before it are unknown, not
+  // empty.
+  google.protobuf.Timestamp history_start = 4;
+  // When the facts were last calculated.
+  google.protobuf.Timestamp data_as_of = 5;
+  // True when month_to is the current month, so its facts are not final.
+  bool current_month_partial = 6;
+}
+
+message GetActiveBaseRequest {
+  // 3, 6 or 12.
+  int32 window_months = 1;
+  // Inclusive, at most 36 months back and 36 months long.
+  YearMonth month_from = 2;
+  YearMonth month_to = 3;
+  repeated string manufacturer_ids = 4;
+  repeated string product_category_ids = 5;
+  // At most 5000. Empty: every counterparty.
+  repeated string counterparty_ids = 6;
+  repeated string organization_ids = 7;
+  // Include the ids of the active counterparties per month (paged).
+  bool with_counterparties = 8;
+  // At most 20000, 0 means 5000.
+  int32 page_size = 9;
+  string page_token = 10;
+}
+
+message ActiveBaseMonth {
+  YearMonth month = 1;
+  int64 active_counterparties = 2;
+}
+
+message ActiveCounterparty {
+  YearMonth month = 1;
+  string counterparty_id = 2;
+}
+
+message GetActiveBaseResponse {
+  // The rule applied, "positive_net_sales_window_v1".
+  string method_id = 1;
+  int32 window_months = 2;
+  repeated ActiveBaseMonth months = 3;
+  // Only with with_counterparties, ordered by month, counterparty_id.
+  repeated ActiveCounterparty counterparties = 4;
+  string next_page_token = 5;
+  google.protobuf.Timestamp history_start = 6;
+  google.protobuf.Timestamp data_as_of = 7;
+  bool current_month_partial = 8;
+}
